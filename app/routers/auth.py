@@ -33,20 +33,25 @@ def register(payload: Registration, database: Database):
         raise HTTPException(409, "Бұл электрондық пошта тіркелген") from None
     audit(database, "account_registered", user)
     commit(database)
+    database.refresh(user)
     return profile(user)
 
 
 @router.post("/login")
 def login(payload: Login, database: Database):
-    user = database.exec(select(User).where(User.email == payload.email)).first()
-    valid = verify(user.password_hash if user else dummy_hash, payload.password)
-    if not (valid and user and user.active):
+    account = database.exec(select(User.id, User.password_hash).where(User.email == payload.email)).first()
+    database.rollback()  # Release the pooled connection during Argon2 verification.
+    encoded = account.password_hash if account else dummy_hash
+    valid = verify(encoded, payload.password)
+    user = database.get(User, account.id) if account else None
+    if not (valid and user and user.active and user.password_hash == encoded):
         audit(database, "login_denied", user)
         commit(database)
         raise HTTPException(401, "Электрондық пошта немесе құпиясөз қате")
     token = issue(database, user)
     audit(database, "login", user)
     commit(database)
+    database.refresh(user)
     return {"access_token": token, "token_type": "bearer", "user": profile(user)}  # nosec B105 - protocol scheme label, no credential
 
 

@@ -32,6 +32,7 @@ def edit_user(identifier: int, payload: AccountUpdate, database: Database, user:
     account.sqlmodel_update({**payload.model_dump(), "group_id": payload.group_id if payload.role == "student" else None})
     audit(database, "account_updated", user)
     commit(database)
+    database.refresh(account)
     return profile(account)
 
 

@@ -9,7 +9,10 @@ from sqlmodel import Session, SQLModel, create_engine
 
 def make_engine(path):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(f"sqlite:///{path}", connect_args={"check_same_thread": False})
+    engine = create_engine(
+        f"sqlite:///{path}", connect_args={"check_same_thread": False},
+        pool_size=10, max_overflow=30, pool_timeout=5,
+    )
 
     @event.listens_for(engine, "connect")
     def configure(connection, _):

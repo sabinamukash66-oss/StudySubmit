@@ -1,4 +1,5 @@
 import json
+from base64 import b64encode
 from defusedxml import ElementTree as ET
 from pathlib import Path
 
@@ -51,11 +52,12 @@ def results():
     coverage = REPORTS / "lab8/coverage.xml"
     if coverage.is_file():
         rate = ET.parse(coverage).getroot().attrib["line-rate"]
-        third.metric("Код қамтуы", f"{float(rate):.1%}")
+        third.metric("Backend кодын қамту", f"{float(rate):.1%}")
     if rows:
         st.plotly_chart(px.histogram(rows, x="Күй", color="Күй"), use_container_width=True)
         st.dataframe(rows, hide_index=True, use_container_width=True)
     attachment(REPORTS / "lab8/pytest.txt")
+    attachment(REPORTS / "lab8/tests.html", "HTML тест есебі")
     st.caption("Қорытынды. Кестеде соңғы жергілікті тест іске қосылымының нәтижелері көрсетілген.")
 
 
@@ -79,6 +81,11 @@ def load_results():
     attachment(base / f"{selected}.html", "Locust HTML есебі")
     attachment(base / f"{selected}_stats.csv", "Сұраулар CSV")
     attachment(base / f"{selected}.resources.csv", "CPU және RAM CSV")
+    repeated = read_json(base / "retest/summary.json")
+    if repeated:
+        st.subheader("100 пайдаланушы, түзетуден кейін")
+        st.dataframe(repeated, hide_index=True, use_container_width=True)
+        attachment(base / "retest/100.html", "Қайта тексеріс HTML")
     st.caption("Қорытынды. Үдеріс көрсеткіштері тек жүктемеге арналған Uvicorn серверінен өлшенді.")
 
 
@@ -108,7 +115,9 @@ def database_results():
 
 
 def security_results():
-    st.html('<svg width="110" height="100" viewBox="0 0 110 100" role="img" aria-label="Қауіпсіздік қалқаны"><defs><linearGradient id="ss-shield" x2="1" y2="1"><stop stop-color="#ece5ff"/><stop offset=".6" stop-color="#9b84fc"/><stop offset="1" stop-color="#4333c7"/></linearGradient></defs><path d="M60 9L99 24V50Q97 78 57 94Q22 78 20 50V24Z" fill="#5342ae"/><path d="M52 5L91 21V46Q89 74 52 89Q15 74 13 46V21Z" fill="url(#ss-shield)" stroke="white" stroke-width="2"/><path d="M36 47l11 11 22-24" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>')
+    shield = Path(__file__).resolve().parents[1] / "assets/shield.svg"
+    encoded = b64encode(shield.read_bytes()).decode("ascii")
+    st.html(f'<img width="110" height="100" alt="Қауіпсіздік қалқаны" src="data:image/svg+xml;base64,{encoded}">')
     path = REPORTS / "lab8/bandit.json"
     data = read_json(path)
     if data is not None:

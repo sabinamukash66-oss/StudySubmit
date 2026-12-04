@@ -79,6 +79,7 @@ def update(identifier: int, payload: AssignmentInput, database: Database, user: 
     item.sqlmodel_update(payload.model_dump())
     audit(database, "assignment_updated", user)
     commit(database)
+    database.refresh(item)
     return display(item)
 
 
