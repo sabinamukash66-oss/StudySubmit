@@ -7,10 +7,11 @@ services:
     volumes: [study_data:/srv/data]
     networks: [study]
     healthcheck:
-      test: ["CMD", "python", "-c", "import requests; requests.get('http://127.0.0.1:8000/health', timeout=3).raise_for_status()"]
+      test: ["CMD", "python", "-c", "from http.client import HTTPConnection; c=HTTPConnection('127.0.0.1',8000,timeout=8); c.request('GET','/health'); assert c.getresponse().status == 200"]
       interval: 5s
-      timeout: 4s
-      retries: 12
+      timeout: 15s
+      retries: 36
+      start_period: 30s
   frontend:
     build:
       context: .
@@ -18,15 +19,21 @@ services:
     ports: ["127.0.0.1:${UI_PORT:-8501}:8501"]
     environment:
       STUDYSUBMIT_API: http://backend:8000
+      STUDYSUBMIT_SWAGGER_URL: http://localhost:${API_PORT:-8000}/docs
+      STUDYSUBMIT_GITHUB_URL: ${STUDYSUBMIT_GITHUB_URL:-}
+    volumes:
+      - ./reports:/srv/reports:ro
+      - ./docs:/srv/docs:ro
     depends_on:
       backend:
         condition: service_healthy
     networks: [study]
     healthcheck:
-      test: ["CMD", "python", "-c", "import requests; requests.get('http://127.0.0.1:8501/_stcore/health', timeout=3).raise_for_status()"]
+      test: ["CMD", "python", "-c", "from http.client import HTTPConnection; c=HTTPConnection('127.0.0.1',8501,timeout=8); c.request('GET','/_stcore/health'); assert c.getresponse().status == 200"]
       interval: 5s
-      timeout: 4s
-      retries: 12
+      timeout: 15s
+      retries: 36
+      start_period: 30s
 networks:
   study:
 volumes:

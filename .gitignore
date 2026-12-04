@@ -6,3 +6,12 @@ __pycache__/
 data/
 *.sqlite*
 .DS_Store
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.pytest-cache-files-*/
+playwright-report/
+test-results/

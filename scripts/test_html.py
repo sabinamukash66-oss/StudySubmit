@@ -1,4 +1,5 @@
 """Convert the actual JUnit XML into a standalone, browsable test report."""
+import argparse
 from html import escape
 from pathlib import Path
 
@@ -8,7 +9,10 @@ REPORTS = Path("reports/lab8")
 
 
 def main():
-    root = ElementTree.parse(REPORTS / "junit.xml").getroot()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--directory", type=Path, default=REPORTS)
+    directory = parser.parse_args().directory
+    root = ElementTree.parse(directory / "junit.xml").getroot()
     rows = []
     totals = {"PASS": 0, "FAIL": 0, "SKIP": 0}
     for test in root.iter("testcase"):
@@ -20,7 +24,7 @@ def main():
         values = [test.get("classname"), test.get("name"), test.get("time"), status]
         rows.append("<tr>" + "".join(f"<td>{escape(value)}</td>" for value in values) + "</tr>")
     totals_text = " / ".join(f"{key} {count}" for key, count in totals.items())
-    (REPORTS / "tests.html").write_text(
+    (directory / "tests.html").write_text(
         '<!doctype html><html lang="kk"><meta charset="utf-8"><title>StudySubmit pytest</title>'
         '<style>body{font:16px system-ui;background:#f7f8fc;color:#151827;margin:5vw}'
         'table{border-collapse:collapse;background:white;width:100%}th,td{text-align:left;padding:.7rem;border:1px solid #ddd}'

@@ -62,6 +62,17 @@ class Grade(SQLModel, table=True):
     updated: datetime = Field(default_factory=now)
 
 
+class SubmissionReview(SQLModel, table=True):
+    submission_id: int = Field(primary_key=True, foreign_key="submission.id")
+    status: str
+    comment: str = ""
+    updated: datetime = Field(default_factory=now)
+    completion: int | None = None
+    accuracy: int | None = None
+    quality: int | None = None
+    timeliness: int | None = None
+
+
 class AuditLog(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     actor_id: int | None = None

@@ -61,27 +61,34 @@ def architecture():
 
 
 def er():
-    figure, axis = canvas("StudySubmit · ER диаграммасы", "Көрсеткі сыртқы кілттен сілтеме жасалған кестеге бағытталады", 7.4)
+    figure, axis = canvas("StudySubmit · ER диаграммасы", "Көрсеткі сыртқы кілттен сілтеме жасалған кестеге бағытталады", 8.6)
     entries = {
-        "Group": (.45, 4.5, "PK id\nUQ name"), "User": (3.3, 4.5, "PK id · UQ email\nFK group_id · role · active"),
-        "Assignment": (6.15, 4.5, "PK id · deadline\nFK teacher_id, group_id, subject_id"),
-        "Subject": (9.0, 4.5, "PK id\nUQ name"), "LoginSession": (.45, 2.45, "PK digest\nFK user_id · expires"),
-        "Submission": (3.3, 2.45, "PK id · FK assignment_id, student_id\nUQ assignment_id + student_id"),
-        "Grade": (6.15, 2.45, "PK/FK submission_id\nFK teacher_id · score · comment"),
-        "AuditLog": (9.0, 2.45, "PK id · actor_id\nevent · timestamp"),
+        "Group": (.45, 5.5, "PK id\nUQ name"),
+        "User": (3.3, 5.5, "PK id · UQ email\nFK group_id · role · active"),
+        "Assignment": (6.15, 5.5, "PK id · deadline\nFK teacher_id, group_id, subject_id"),
+        "Subject": (9.0, 5.5, "PK id\nUQ name"),
+        "LoginSession": (.45, 3.45, "PK digest\nFK user_id · expires"),
+        "Submission": (3.3, 3.45, "PK id · FK assignment_id, student_id\nUQ assignment_id + student_id"),
+        "Grade": (6.15, 3.45, "PK/FK submission_id\nFK teacher_id · score · comment"),
+        "AuditLog": (9.0, 3.45, "PK id · actor_id\nevent · timestamp"),
+        "SubmissionReview": (3.3, 1.48, "PK/FK submission_id · status · updated\ncomment · төрт критерий балы"),
     }
     for key, (x, y, detail) in entries.items():
-        box(axis, x, y, 2.55, 1.24, key, detail, "#ffffff" if key in {"AuditLog", "LoginSession"} else "#e9e4ff")
-    for source, target, curve in [
-        ((3.3, 5.10), (3, 5.10), 0), ((6.15, 5.12), (5.85, 5.12), 0),
-        ((8.7, 5.12), (9, 5.12), 0), ((6.34, 5.74), (2.7, 5.74), .15),
-        ((2.16, 3.69), (3.63, 4.5), -.12), ((4.23, 3.69), (4.23, 4.5), 0),
-        ((5.35, 3.69), (6.75, 4.5), -.10), ((6.15, 3.04), (5.85, 3.04), 0),
-        ((6.35, 3.69), (5.23, 4.5), .10),
-    ]:
+        color = "#f0f9e4" if key == "SubmissionReview" else "#e9e4ff"
+        if key in {"AuditLog", "LoginSession"}:
+            color = "#ffffff"
+        box(axis, x, y, 2.55, 1.24, key, detail, color)
+    edges = [
+        ((3.3, 6.10), (3, 6.10), 0), ((6.15, 6.12), (5.85, 6.12), 0),
+        ((8.7, 6.12), (9, 6.12), 0), ((6.34, 6.74), (2.7, 6.74), .15),
+        ((2.16, 4.69), (3.63, 5.5), -.12), ((4.23, 4.69), (4.23, 5.5), 0),
+        ((5.35, 4.69), (6.75, 5.5), -.10), ((6.15, 4.04), (5.85, 4.04), 0),
+        ((6.35, 4.69), (5.23, 5.5), .10), ((4.57, 2.72), (4.57, 3.45), 0),
+    ]
+    for source, target, curve in edges:
         arrow(axis, source, target, curve)
-    axis.text(.48, 1.67, "PK — бастапқы кілт   FK — сыртқы кілт   UQ — бірегейлік шектеуі", fontsize=10, color="#464c75")
-    axis.text(.48, 1.28, "Рөл User.role мәнімен сақталады. Аудит субъектісі сілтеме ретінде сақталып, құпия дерек жазылмайды.", fontsize=10, color="#464c75")
+    axis.text(.48, .97, "PK — бастапқы кілт   FK — сыртқы кілт   UQ — бірегейлік шектеуі", fontsize=10, color="#464c75")
+    axis.text(.48, .59, "Рөл User.role мәнімен сақталады. SubmissionReview тексеру күйін және төрт критерийді сақтайды.", fontsize=10, color="#464c75")
     save(figure, "er")
 
 

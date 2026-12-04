@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints, field_validator, Field
+from pydantic import BaseModel, StringConstraints, field_validator, model_validator, Field
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
@@ -20,8 +20,14 @@ class Registration(Login):
     @field_validator("password")
     @classmethod
     def strong_password(cls, password):
-        if len(password) < 12 or len(set(password)) < 6 or password.isalpha() or password.isdigit():
-            raise ValueError("Кемінде 12 таңба, әріптер және сандар не арнайы таңбалар қажет")
+        if len(password) < 12:
+            raise ValueError("Құпиясөз кемінде 12 таңбадан тұруы керек")
+        if len(set(password)) < 6:
+            raise ValueError("Құпиясөзде кемінде 6 түрлі таңба болуы керек")
+        if not any(char.isalpha() for char in password) or not any(
+            char.isdigit() or not char.isalnum() and not char.isspace() for char in password
+        ):
+            raise ValueError("Құпиясөзге әріп пен сан немесе арнайы таңба қосыңыз")
         return password
 
 
@@ -56,6 +62,39 @@ class AssignmentInput(BaseModel):
         return value.astimezone(timezone.utc)
 
 
+Comment = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
+SubmissionStatus = Literal["submitted", "in_review", "graded", "revision_required"]
+
+
+class GradeCriteria(BaseModel):
+    completion: int = Field(ge=0, le=40, strict=True)
+    accuracy: int = Field(ge=0, le=30, strict=True)
+    quality: int = Field(ge=0, le=20, strict=True)
+    timeliness: int = Field(ge=0, le=10, strict=True)
+
+    @property
+    def total(self) -> int:
+        return self.completion + self.accuracy + self.quality + self.timeliness
+
+
 class GradeInput(BaseModel):
-    score: int = Field(ge=0, le=100, strict=True)
-    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)] = ""
+    score: int | None = Field(default=None, ge=0, le=100, strict=True)
+    criteria: GradeCriteria | None = None
+    comment: Comment = ""
+
+    @model_validator(mode="after")
+    def choose_grading_method(self):
+        if (self.score is None) == (self.criteria is None):
+            raise ValueError("Жалпы балды немесе төрт критерийдің балын енгізіңіз")
+        return self
+
+
+class ReviewInput(BaseModel):
+    status: Literal["in_review", "revision_required"]
+    comment: Comment = ""
+
+    @model_validator(mode="after")
+    def explain_revision(self):
+        if self.status == "revision_required" and not self.comment:
+            raise ValueError("Қайта орындау себебін түсіндіріңіз")
+        return self

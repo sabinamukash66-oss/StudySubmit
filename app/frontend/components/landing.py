@@ -6,11 +6,23 @@ import streamlit as st
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
+def illustration(name="hero.svg"):
+    payload = b64encode((ASSETS / name).read_bytes()).decode("ascii")
+    return f"data:image/svg+xml;base64,{payload}"
+
+
+def brand(link=True):
+    mark = '<span class="ss-mark" aria-hidden="true"></span> StudySubmit'
+    if link:
+        return f'<a class="ss-brand" href="/" target="_self">{mark}</a>'
+    return f'<span class="ss-brand">{mark}</span>'
+
+
 def landing():
-    art = b64encode((ASSETS / "hero.svg").read_bytes()).decode("ascii")
+    art = illustration()
     st.html(f"""
     <nav class="ss-nav">
-      <a class="ss-brand" href="/" target="_self"><span class="ss-mark">S</span> StudySubmit</a>
+      {brand()}
       <div class="ss-links"><a href="#" target="_self">Басты бет</a><a href="#features" target="_self">Мүмкіндіктер</a>
       <a href="#about" target="_self">Жүйе туралы</a><a href="?view=login" target="_self">Кіру</a>
       <a class="ss-register" href="?view=register" target="_self">Тіркелу</a></div>
@@ -21,16 +33,18 @@ def landing():
       <p>Тапсырмаларды басқарудың, білімді бағалаудың және цифрлық оқытудың жаңа деңгейі.</p>
       <div class="ss-actions"><a class="ss-cta" href="?view=register" target="_self">Жұмысты бастау ↗</a>
       <a href="#features" target="_self">Жүйемен танысу ↓</a></div></div>
-      <div class="ss-art-zone"><img class="ss-art" alt="Цифрлық тапсырмалар композициясы" src="data:image/svg+xml;base64,{art}"></div>
+      <div class="ss-art-zone"><img class="ss-art" alt="Цифрлық тапсырмалар композициясы" src="{art}"></div>
     </section>
-    <h2 id="features">Оқу мен бағалауға арналған құралдар</h2>
+    <h2 id="features">Оқу үдерісіне қатысушылар</h2>
     <div class="ss-bento">
-      <article class="ss-card"><span class="ss-icon ss-icon-document" aria-hidden="true"></span><h3>Тапсырмалар</h3><p>Жұмысты, бағалау талаптарын және мерзімдерді бір жерден қараңыз.</p></article>
-      <article class="ss-card"><span class="ss-icon ss-icon-trend" aria-hidden="true"></span><h3>Үлгерім</h3><p>Бағалардың өзгерісін бақылаңыз және оқытушы пікіріне оралыңыз.</p></article>
-      <article class="ss-card"><span class="ss-icon ss-icon-shield" aria-hidden="true"></span><h3>Қауіпсіз тапсыру</h3><p>Жұмысты жүйеге жүктеңіз. Файл тиісті қатысушыларға ғана қолжетімді.</p></article>
+      <article class="ss-card"><span class="ss-icon ss-icon-document" aria-hidden="true"></span><h3>Студентке</h3><p>Тапсырма мерзімдерін қадағалаңыз, жұмысты жүктеңіз, пәндер бойынша бағалар мен пікірлерді көріңіз.</p></article>
+      <article class="ss-card"><span class="ss-icon ss-icon-trend" aria-hidden="true"></span><h3>Оқытушыға</h3><p>Тапсырма құрыңыз, жұмысты критерийлер бойынша бағалаңыз және топтың үлгерімін бақылаңыз.</p></article>
+      <article class="ss-card"><span class="ss-icon ss-icon-shield" aria-hidden="true"></span><h3>Әкімшіге</h3><p>Қолжетімділік құқықтарын, оқу топтарын және пәндерді басқарыңыз. Жүйенің күйін тексеріңіз.</p></article>
     </div>
-    <h2 id="about">StudySubmit туралы</h2>
-    <p>Студенттер тапсырма орындайды, оқытушылар жұмыс тексереді, әкімшілер оқу кеңістігін басқарады.</p>
+    <footer class="ss-pagefoot" id="about" style="display:flex">
+      <span><strong>StudySubmit</strong> · Университеттің оқу платформасы</span>
+      <span><a href="#features" target="_self">Мүмкіндіктер</a><a href="?view=login" target="_self">Кіру</a></span>
+    </footer>
     <script>
       const zone = document.querySelector(".ss-art-zone");
       if (zone && !zone.dataset.pointerReady && !matchMedia("(prefers-reduced-motion: reduce)").matches) {{

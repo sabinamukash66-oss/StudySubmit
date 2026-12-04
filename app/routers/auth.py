@@ -5,7 +5,7 @@ from sqlmodel import select
 
 from app.database.db import commit
 from app.database.models import Group, LoginSession, User
-from app.security.access import Actor, Database, audit, bearer, digest, find, issue, passwords, verify
+from app.security.access import Actor, Database, audit, bearer, digest, issue, passwords, verify
 from app.services.schemas import Login, Registration
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -26,7 +26,8 @@ def create_account(database, payload, *, role="student", actor=None):
     if role == "student":
         if group_id is None:
             raise HTTPException(422, "Студентке оқу тобын таңдаңыз")
-        find(database, Group, group_id)
+        if database.get(Group, group_id) is None:
+            raise HTTPException(404, "Таңдалған оқу тобы табылмады")
     user = User(email=payload.email, name=payload.name, group_id=group_id, role=role,
                 password_hash=passwords.hash(payload.password))
     database.add(user)

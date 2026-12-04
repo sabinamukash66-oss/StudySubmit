@@ -5,11 +5,11 @@ from pathlib import Path
 
 from sqlmodel import Session, SQLModel, select
 
+from app.demo import DEMO_PASSWORD
 from app.database.db import make_engine
 from app.database.models import Assignment, Grade, Group, Subject, Submission, User, now
 from app.security.access import passwords
 
-DEMO_PASSWORD = "StudyDemo-2026!"  # nosec B105 - public local teaching credential
 TITLES = [
     ("REST API жобалау", "FastAPI көмегімен тапсырмаларды басқару маршрутын жобалаңыз."),
     ("Дерекқор транзакциялары", "SQLite транзакциясында COMMIT пен ROLLBACK нәтижелерін салыстырыңыз."),

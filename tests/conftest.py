@@ -4,7 +4,7 @@ import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session, SQLModel, select
 
 from app.database.db import db, make_engine
 from app.database.models import Group, Subject, User, now
@@ -34,7 +34,7 @@ def engine(tmp_path, baseline):
 
 @pytest.fixture
 def client(engine, monkeypatch):
-    monkeypatch.setattr("app.main.initialize", lambda: None)
+    monkeypatch.setattr("app.main.initialize", lambda: SQLModel.metadata.create_all(engine))
     def isolated():
         with Session(engine) as session:
             yield session

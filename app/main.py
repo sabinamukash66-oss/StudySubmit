@@ -6,8 +6,9 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 
 from app.database.db import initialize
-from app.routers import assignments, auth, items, submissions, users
+from app.routers import assignments, auth, items, learning, submissions, users
 from app.security.access import Database
+from app.services.validation import describe_validation
 from sqlalchemy import text
 
 
@@ -76,11 +77,13 @@ async def security_headers(request: Request, call_next):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, error: RequestValidationError):
-    invalid_json = any(entry["type"] == "json_invalid" for entry in error.errors())
-    return JSONResponse(status_code=400 if invalid_json else 422, content={
-        "detail": "JSON пішімі қате" if invalid_json else "Енгізілген деректерді тексеріңіз",
-        "fields": [{"path": entry["loc"], "type": entry["type"]} for entry in error.errors()],
-    })
+    fields = [
+        {"path": entry["loc"], "type": entry["type"], "message": describe_validation(entry)}
+        for entry in error.errors()
+    ]
+    invalid_json = any(field["type"] == "json_invalid" for field in fields)
+    detail = "JSON пішімі қате" if invalid_json else fields[0]["message"]
+    return JSONResponse(status_code=400 if invalid_json else 422, content={"detail": detail, "fields": fields})
 
 
 @app.get("/health")
@@ -89,5 +92,5 @@ def health(database: Database):
     return {"status": "ok"}
 
 
-for router in (auth.router, assignments.router, items.router, submissions.router, users.router):
+for router in (auth.router, assignments.router, items.router, submissions.router, learning.router, users.router):
     app.include_router(router)
