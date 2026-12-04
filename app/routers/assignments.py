@@ -1,0 +1,89 @@
+from datetime import timezone
+
+from fastapi import APIRouter, HTTPException
+from sqlmodel import select
+
+from app.database.db import commit
+from app.database.models import Assignment, Group, Subject, now
+from app.security.access import Actor, Database, audit, find, require
+from app.services.schemas import AssignmentInput
+
+router = APIRouter(prefix="/assignments", tags=["assignments"])
+
+
+def scoped(query, user):
+    if user.role == "student":
+        return query.where(Assignment.group_id == user.group_id)
+    if user.role == "teacher":
+        return query.where(Assignment.teacher_id == user.id)
+    return query
+
+
+def display(item):
+    return {**item.model_dump(), "deadline": item.deadline.replace(tzinfo=timezone.utc)}
+
+
+@router.get("")
+def listing(database: Database, user: Actor, search: str = "", subject_id: int | None = None):
+    query = scoped(select(Assignment), user)
+    if subject_id is not None:
+        query = query.where(Assignment.subject_id == subject_id)
+    items = database.exec(query.order_by(Assignment.deadline)).all()
+    search = search.strip().casefold()
+    return [display(item) for item in items if search in (item.title + " " + item.description).casefold()]
+
+
+def check_assignment(database, payload):
+    find(database, Subject, payload.subject_id)
+    find(database, Group, payload.group_id)
+    if payload.deadline <= now():
+        raise HTTPException(400, "Тапсыру мерзімі болашақта болуы керек")
+
+
+@router.post("", status_code=201)
+def create(payload: AssignmentInput, database: Database, user: Actor):
+    require(user, "teacher")
+    check_assignment(database, payload)
+    item = Assignment(**payload.model_dump(), teacher_id=user.id)
+    database.add(item)
+    audit(database, "assignment_created", user)
+    commit(database)
+    database.refresh(item)
+    return display(item)
+
+
+def owned(database, user, identifier):
+    require(user, "teacher")
+    item = find(database, Assignment, identifier)
+    if item.teacher_id != user.id:
+        raise HTTPException(404, "Тапсырма табылмады")
+    return item
+
+
+@router.get("/{identifier}")
+def read(identifier: int, database: Database, user: Actor):
+    item = database.exec(scoped(select(Assignment).where(Assignment.id == identifier), user)).first()
+    if item is None:
+        raise HTTPException(404, "Тапсырма табылмады")
+    return display(item)
+
+
+@router.put("/{identifier}")
+def update(identifier: int, payload: AssignmentInput, database: Database, user: Actor):
+    item = owned(database, user, identifier)
+    check_assignment(database, payload)
+    if item.group_id != payload.group_id:
+        from app.database.models import Submission
+        if database.exec(select(Submission.id).where(Submission.assignment_id == item.id)).first():
+            raise HTTPException(409, "Жұмыс жіберілген тапсырманың тобын өзгерту мүмкін емес")
+    item.sqlmodel_update(payload.model_dump())
+    audit(database, "assignment_updated", user)
+    commit(database)
+    return display(item)
+
+
+@router.delete("/{identifier}", status_code=204)
+def remove(identifier: int, database: Database, user: Actor):
+    database.delete(owned(database, user, identifier))
+    audit(database, "assignment_deleted", user)
+    commit(database)
