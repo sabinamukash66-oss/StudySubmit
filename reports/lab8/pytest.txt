@@ -1,0 +1,76 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium
+plugins: locust-2.48.0, cov-7.1.0, anyio-4.16.0
+collecting ... collected 41 items
+
+tests/test_api.py::test_items_get PASSED                                 [  2%]
+tests/test_api.py::test_items_create PASSED                              [  4%]
+tests/test_api.py::test_items_validation PASSED                          [  7%]
+tests/test_api.py::test_crud PASSED                                      [  9%]
+tests/test_api.py::test_public_endpoints[/health] PASSED                 [ 12%]
+tests/test_api.py::test_public_endpoints[/auth/groups] PASSED            [ 14%]
+tests/test_api.py::test_public_endpoints[/docs] PASSED                   [ 17%]
+tests/test_api.py::test_bad_json PASSED                                  [ 19%]
+tests/test_api.py::test_catalog_crud PASSED                              [ 21%]
+tests/test_api.py::test_admin_can_create_edit_and_delete_account PASSED  [ 24%]
+tests/test_business_logic.py::test_dashboard_from_database PASSED        [ 26%]
+tests/test_business_logic.py::test_complete_submission_workflow PASSED   [ 29%]
+tests/test_business_logic.py::test_grade_boundary[0-200] PASSED          [ 31%]
+tests/test_business_logic.py::test_grade_boundary[100-200] PASSED        [ 34%]
+tests/test_business_logic.py::test_grade_boundary[-1-422] PASSED         [ 36%]
+tests/test_business_logic.py::test_grade_boundary[101-422] PASSED        [ 39%]
+tests/test_business_logic.py::test_grade_boundary[9.5-422] PASSED        [ 41%]
+tests/test_business_logic.py::test_assignment_deadline PASSED            [ 43%]
+tests/test_business_logic.py::test_duplicate_submission PASSED           [ 46%]
+tests/test_business_logic.py::test_admin_cannot_deactivate_self PASSED   [ 48%]
+tests/test_database.py::test_connect_and_read PASSED                     [ 51%]
+tests/test_database.py::test_insert_update_delete_commit PASSED          [ 53%]
+tests/test_database.py::test_rollback PASSED                             [ 56%]
+tests/test_database.py::test_foreign_key PASSED                          [ 58%]
+tests/test_security.py::test_login_errors[student@study.local--422] PASSED [ 60%]
+tests/test_security.py::test_login_errors[student@study.local-Wrong-o123!-401] PASSED [ 63%]
+tests/test_security.py::test_login_errors[unknown@study.local-StudyDemo-2026!-401] PASSED [ 65%]
+tests/test_security.py::test_login_errors[broken-email-StudyDemo-2026!-422] PASSED [ 68%]
+tests/test_security.py::test_weak_registration PASSED                    [ 70%]
+tests/test_security.py::test_requires_authentication[/items] PASSED      [ 73%]
+tests/test_security.py::test_requires_authentication[/audit] PASSED      [ 75%]
+tests/test_security.py::test_requires_authentication[/users] PASSED      [ 78%]
+tests/test_security.py::test_requires_authentication[/submissions/1/file] PASSED [ 80%]
+tests/test_security.py::test_student_role_boundary PASSED                [ 82%]
+tests/test_security.py::test_sessions_and_redacted_audit PASSED          [ 85%]
+tests/test_security.py::test_other_students_file PASSED                  [ 87%]
+tests/test_security.py::test_disallowed_upload[payload.html] PASSED      [ 90%]
+tests/test_security.py::test_disallowed_upload[invalid.pdf] PASSED       [ 92%]
+tests/test_security.py::test_upload_limit PASSED                         [ 95%]
+tests/test_security.py::test_benign_apostrophe_in_search PASSED          [ 97%]
+tests/test_security.py::test_user_content_is_returned_as_json PASSED     [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/starlette/testclient.py:51
+  /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium/.venv/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium/reports/lab8/junit.xml -
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.12.16-final-0 _______________
+
+Name                         Stmts   Miss  Cover
+------------------------------------------------
+app/database/db.py              28      3    89%
+app/database/models.py          50      0   100%
+app/main.py                     69      6    91%
+app/routers/assignments.py      69      6    91%
+app/routers/auth.py             59      4    93%
+app/routers/items.py             5      0   100%
+app/routers/submissions.py      63      3    95%
+app/routers/users.py            91      9    90%
+app/security/access.py          44      1    98%
+app/services/schemas.py         43      1    98%
+------------------------------------------------
+TOTAL                          521     33    94%
+Coverage HTML written to dir reports/lab8/coverage
+Coverage XML written to file reports/lab8/coverage.xml
+======================== 41 passed, 1 warning in 18.33s ========================

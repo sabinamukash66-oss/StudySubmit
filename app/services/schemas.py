@@ -25,6 +25,11 @@ class Registration(Login):
         return password
 
 
+class AccountCreate(Registration):
+    role: Role
+    group_id: int | None = None
+
+
 class AccountUpdate(BaseModel):
     name: Name
     role: Role

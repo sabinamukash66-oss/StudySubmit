@@ -21,20 +21,29 @@ def groups(database: Database):
     return database.exec(select(Group).order_by(Group.name)).all()
 
 
-@router.post("/register", status_code=201)
-def register(payload: Registration, database: Database):
-    find(database, Group, payload.group_id)
-    user = User(**payload.model_dump(exclude={"password"}), password_hash=passwords.hash(payload.password))
+def create_account(database, payload, *, role="student", actor=None):
+    group_id = payload.group_id if role == "student" else None
+    if role == "student":
+        if group_id is None:
+            raise HTTPException(422, "Студентке оқу тобын таңдаңыз")
+        find(database, Group, group_id)
+    user = User(email=payload.email, name=payload.name, group_id=group_id, role=role,
+                password_hash=passwords.hash(payload.password))
     database.add(user)
     try:
         database.flush()
     except IntegrityError:
         database.rollback()
         raise HTTPException(409, "Бұл электрондық пошта тіркелген") from None
-    audit(database, "account_registered", user)
+    audit(database, "account_created" if actor else "account_registered", actor or user)
+    result = profile(user)
     commit(database)
-    database.refresh(user)
-    return profile(user)
+    return result
+
+
+@router.post("/register", status_code=201)
+def register(payload: Registration, database: Database):
+    return create_account(database, payload)
 
 
 @router.post("/login")
@@ -50,9 +59,9 @@ def login(payload: Login, database: Database):
         raise HTTPException(401, "Электрондық пошта немесе құпиясөз қате")
     token = issue(database, user)
     audit(database, "login", user)
+    result = profile(user)
     commit(database)
-    database.refresh(user)
-    return {"access_token": token, "token_type": "bearer", "user": profile(user)}  # nosec B105 - protocol scheme label, no credential
+    return {"access_token": token, "token_type": "bearer", "user": result}  # nosec B105 - protocol scheme label, no credential
 
 
 @router.get("/me")

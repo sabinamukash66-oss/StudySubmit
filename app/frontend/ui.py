@@ -22,7 +22,8 @@ METRICS = {
     "students": "Студенттер", "users": "Пайдаланушылар", "teachers": "Оқытушылар",
 }
 AUDIT = {
-    "account_registered": "Тіркелу", "account_updated": "Профиль жаңартылды", "login_denied": "Кіру қабылданбады",
+    "account_registered": "Тіркелу", "account_created": "Тіркелгі құрылды", "account_deleted": "Тіркелгі жойылды",
+    "account_updated": "Профиль жаңартылды", "login_denied": "Кіру қабылданбады",
     "login": "Кіру", "logout": "Шығу", "assignment_created": "Тапсырма құрылды",
     "assignment_updated": "Тапсырма жаңартылды", "assignment_deleted": "Тапсырма жойылды",
     "submission_created": "Жұмыс жіберілді", "submission_graded": "Баға қойылды",
@@ -110,12 +111,14 @@ def dashboard(role):
         if role == "student":
             scores = [{"Тапсырма": row["title"], "Баға": row["score"]} for row in reversed(submissions_data) if row["score"] is not None]
             if scores:
-                st.plotly_chart(px.line(scores, x="Тапсырма", y="Баға", markers=True, range_y=[0, 105]), use_container_width=True)
+                st.plotly_chart(px.line(scores, x="Тапсырма", y="Баға", markers=True, range_y=[0, 105]), width="stretch")
             else:
                 st.info("Бағалар жарияланғаннан кейін график осында шығады.")
         elif submissions_data:
             series = [{"Тапсырма": row["title"], "Күйі": "Тексерілді" if row["score"] is not None else "Тексеруде"} for row in submissions_data]
-            st.plotly_chart(px.histogram(series, x="Тапсырма", color="Күйі", labels={"count": "Жұмыстар"}), use_container_width=True)
+            chart = px.histogram(series, x="Тапсырма", color="Күйі", color_discrete_sequence=["#3457ff", "#9b84fc"])
+            chart.update_yaxes(title_text="Жұмыс саны", dtick=1)
+            st.plotly_chart(chart, width="stretch")
         else:
             st.info("Жұмыстар әлі жіберілмеді.")
     with dates:
@@ -133,9 +136,9 @@ def dashboard(role):
 
 def show_table(rows):
     if rows:
-        st.dataframe([{"Тапсырма": row["title"], "Файл": row["filename"], "Баға": row["score"],
+        st.dataframe([{"Тапсырма": row["title"], "Файл": row["filename"], "Баға": str(row["score"]) if row["score"] is not None else "—",
                        "Күйі": "Тексерілді" if row["score"] is not None else "Тексеруде",
-                       "Пікір": row["comment"]} for row in rows], hide_index=True, use_container_width=True)
+                       "Пікір": row["comment"] or "—"} for row in rows], hide_index=True, width="stretch")
     else:
         st.info("Әзірге жұмыс жіберілген жоқ.")
 
@@ -233,6 +236,21 @@ def submissions(role):
 def manage_users():
     rows = {row["id"]: row for row in api("GET", "/users") or []}
     groups = {row["id"]: row["name"] for row in api("GET", "/catalog/groups") or []}
+    group_choices = [None, *groups]
+
+    def format_group(value):
+        return groups.get(value, "Топсыз")
+
+    with st.expander("Жаңа пайдаланушы қосу"):
+        with st.form("new-user"):
+            name = st.text_input("Аты-жөні")
+            email = st.text_input("Электрондық пошта")
+            password = st.text_input("Құпиясөз", type="password")
+            role = st.selectbox("Рөл", list(ROLE), format_func=ROLE.get)
+            group = st.selectbox("Оқу тобы", group_choices, format_func=format_group)
+            if st.form_submit_button("Пайдаланушыны қосу", type="primary"):
+                feedback(api("POST", "/users", json=dict(name=name, email=email, password=password,
+                             role=role, group_id=group)), "Тіркелгі құрылды.")
     if not rows:
         return
     term = st.text_input("Пайдаланушы іздеу").casefold()
@@ -245,11 +263,14 @@ def manage_users():
     with st.form(f"user_{selected}"):
         name = st.text_input("Аты-жөні", row["name"])
         role = st.selectbox("Рөл", list(ROLE), index=list(ROLE).index(row["role"]), format_func=ROLE.get)
-        choices = [None, *groups]
-        group = st.selectbox("Оқу тобы", choices, index=choices.index(row["group_id"]), format_func=lambda value: groups.get(value, "Топсыз"))
+        group = st.selectbox("Оқу тобы", group_choices, index=group_choices.index(row["group_id"]), format_func=format_group)
         active = st.checkbox("Белсенді тіркелгі", value=row["active"])
         if st.form_submit_button("Өзгерісті сақтау", type="primary"):
             feedback(api("PUT", f"/users/{selected}", json=dict(name=name, role=role, group_id=group, active=active)), "Профиль жаңартылды.")
+
+    confirmed = st.checkbox("Тіркелгіні жоюды растаймын", key=f"remove_user_{selected}")
+    if st.button("Тіркелгіні жою", disabled=not confirmed):
+        feedback(api("DELETE", f"/users/{selected}"), "Тіркелгі жойылды.")
 
 
 def catalog(kind):

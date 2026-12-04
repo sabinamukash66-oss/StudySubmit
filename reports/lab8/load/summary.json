@@ -1,0 +1,58 @@
+[
+  {
+    "Users": 5,
+    "Duration (s)": 60,
+    "Average (ms)": 44.76,
+    "Median (ms)": 13,
+    "P95 (ms)": 38,
+    "Throughput (success/s)": 6.28,
+    "RPS": 6.28,
+    "Requests": 306,
+    "Failures": 0,
+    "Error (%)": 0.0,
+    "CPU avg (%)": 8.24,
+    "RAM max (MiB)": 345.97
+  },
+  {
+    "Users": 20,
+    "Duration (s)": 120,
+    "Average (ms)": 68.8,
+    "Median (ms)": 28,
+    "P95 (ms)": 170,
+    "Throughput (success/s)": 23.79,
+    "RPS": 23.79,
+    "Requests": 2786,
+    "Failures": 0,
+    "Error (%)": 0.0,
+    "CPU avg (%)": 35.84,
+    "RAM max (MiB)": 631.0
+  },
+  {
+    "Users": 50,
+    "Duration (s)": 180,
+    "Average (ms)": 361.57,
+    "Median (ms)": 210,
+    "P95 (ms)": 1000,
+    "Throughput (success/s)": 42.88,
+    "RPS": 42.88,
+    "Requests": 7641,
+    "Failures": 0,
+    "Error (%)": 0.0,
+    "CPU avg (%)": 67.29,
+    "RAM max (MiB)": 764.39
+  },
+  {
+    "Users": 100,
+    "Duration (s)": 180,
+    "Average (ms)": 19270.83,
+    "Median (ms)": 14000,
+    "P95 (ms)": 36000,
+    "Throughput (success/s)": 3.24,
+    "RPS": 4.39,
+    "Requests": 698,
+    "Failures": 182,
+    "Error (%)": 26.0745,
+    "CPU avg (%)": 20.46,
+    "RAM max (MiB)": 985.52
+  }
+]

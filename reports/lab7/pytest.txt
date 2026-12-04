@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium
+plugins: locust-2.48.0, cov-7.1.0, anyio-4.16.0
+collecting ... collected 10 items
+
+tests/test_api.py::test_items_get PASSED                                 [ 10%]
+tests/test_api.py::test_items_create PASSED                              [ 20%]
+tests/test_api.py::test_items_validation PASSED                          [ 30%]
+tests/test_api.py::test_crud PASSED                                      [ 40%]
+tests/test_api.py::test_public_endpoints[/health] PASSED                 [ 50%]
+tests/test_api.py::test_public_endpoints[/auth/groups] PASSED            [ 60%]
+tests/test_api.py::test_public_endpoints[/docs] PASSED                   [ 70%]
+tests/test_api.py::test_bad_json PASSED                                  [ 80%]
+tests/test_api.py::test_catalog_crud PASSED                              [ 90%]
+tests/test_api.py::test_admin_can_create_edit_and_delete_account PASSED  [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/starlette/testclient.py:51
+  /Users/whaiym/Downloads/StudySubmit.Web/StudySubmit_Premium/.venv/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 10 passed, 1 warning in 1.83s =========================

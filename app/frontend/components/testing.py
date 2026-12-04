@@ -54,8 +54,8 @@ def results():
         rate = ET.parse(coverage).getroot().attrib["line-rate"]
         third.metric("Backend кодын қамту", f"{float(rate):.1%}")
     if rows:
-        st.plotly_chart(px.histogram(rows, x="Күй", color="Күй"), use_container_width=True)
-        st.dataframe(rows, hide_index=True, use_container_width=True)
+        st.plotly_chart(px.histogram(rows, x="Күй", color="Күй"), width="stretch")
+        st.dataframe(rows, hide_index=True, width="stretch")
     attachment(REPORTS / "lab8/pytest.txt")
     attachment(REPORTS / "lab8/tests.html", "HTML тест есебі")
     st.caption("Қорытынды. Кестеде соңғы жергілікті тест іске қосылымының нәтижелері көрсетілген.")
@@ -67,9 +67,9 @@ def load_results():
     if not rows:
         st.info("Тест орындалмаған")
         return
-    st.dataframe(rows, hide_index=True, use_container_width=True)
+    st.dataframe(rows, hide_index=True, width="stretch")
     label = st.selectbox("Өлшем", ["P95 (ms)", "RPS", "Error (%)", "CPU avg (%)", "RAM max (MiB)"])
-    st.plotly_chart(px.line(rows, x="Users", y=label, markers=True), use_container_width=True)
+    st.plotly_chart(px.line(rows, x="Users", y=label, markers=True), width="stretch")
     selected = st.selectbox("Виртуалды студенттер", [row["Users"] for row in rows])
     row = next(item for item in rows if item["Users"] == selected)
     for (label, cap), column in zip([("CPU avg (%)", 100), ("RAM max (MiB)", 512)], st.columns(2)):
@@ -77,14 +77,14 @@ def load_results():
         with column:
             st.plotly_chart(go.Figure(go.Indicator(mode="gauge+number", value=value, title={"text": label},
                             gauge={"axis": {"range": [0, max(value * 1.1, cap)]}, "bar": {"color": "#7950f2"}})),
-                            use_container_width=True)
+                            width="stretch")
     attachment(base / f"{selected}.html", "Locust HTML есебі")
     attachment(base / f"{selected}_stats.csv", "Сұраулар CSV")
     attachment(base / f"{selected}.resources.csv", "CPU және RAM CSV")
     repeated = read_json(base / "retest/summary.json")
     if repeated:
         st.subheader("100 пайдаланушы, түзетуден кейін")
-        st.dataframe(repeated, hide_index=True, use_container_width=True)
+        st.dataframe(repeated, hide_index=True, width="stretch")
         attachment(base / "retest/100.html", "Қайта тексеріс HTML")
     st.caption("Қорытынды. Үдеріс көрсеткіштері тек жүктемеге арналған Uvicorn серверінен өлшенді.")
 
@@ -94,7 +94,7 @@ def api_results():
     rows = read_json(path)
     if rows:
         st.dataframe([{key: row[key] for key in ("method", "endpoint", "expected", "actual", "result")} for row in rows],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
         index = st.selectbox("HTTP сұрауы", range(len(rows)), format_func=lambda idx: f'{rows[idx]["method"]} {rows[idx]["endpoint"]} / {rows[idx]["actual"]}')
         st.json(rows[index])
         st.caption("Қорытынды. Қате JSON үшін 400, дерек сызбаға сәйкес келмесе 422 қайтарылады.")

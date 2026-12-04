@@ -1,0 +1,11 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/dashboard,HTTPError('401 Client Error: Unauthorized for url: /dashboard'),11,2026-12-04T19:54:47Z,2026-12-04T19:56:29Z
+GET,/submissions,"ConnectionResetError(54, 'Connection reset by peer')",6,2026-12-04T19:54:44Z,2026-12-04T19:55:24Z
+GET,/submissions,HTTPError('500 Server Error: Internal Server Error for url: /submissions'),17,2026-12-04T19:54:43Z,2026-12-04T19:56:28Z
+GET,/assignments,HTTPError('401 Client Error: Unauthorized for url: /assignments'),21,2026-12-04T19:54:47Z,2026-12-04T19:56:29Z
+GET,/dashboard,"ConnectionResetError(54, 'Connection reset by peer')",14,2026-12-04T19:54:44Z,2026-12-04T19:55:24Z
+GET,/submissions,HTTPError('401 Client Error: Unauthorized for url: /submissions'),4,2026-12-04T19:54:48Z,2026-12-04T19:56:29Z
+GET,/assignments,HTTPError('500 Server Error: Internal Server Error for url: /assignments'),55,2026-12-04T19:54:43Z,2026-12-04T19:56:28Z
+POST,/auth/login,HTTPError('500 Server Error: Internal Server Error for url: /auth/login'),5,2026-12-04T19:54:43Z,2026-12-04T19:54:46Z
+GET,/dashboard,HTTPError('500 Server Error: Internal Server Error for url: /dashboard'),28,2026-12-04T19:54:43Z,2026-12-04T19:56:28Z
+GET,/assignments,"ConnectionResetError(54, 'Connection reset by peer')",21,2026-12-04T19:54:47Z,2026-12-04T19:55:24Z

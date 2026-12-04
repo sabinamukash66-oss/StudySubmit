@@ -1,0 +1,29 @@
+name: StudySubmit quality checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run pytest and coverage
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          pytest -v --junitxml=artifacts/junit.xml --cov=app --cov-report=term --cov-report=html:artifacts/coverage --cov-report=xml:artifacts/coverage.xml | tee artifacts/pytest.txt
+      - name: Bandit security scan
+        if: always()
+        run: bandit -r app -f json -o artifacts/bandit.json
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studysubmit-reports
+          path: artifacts

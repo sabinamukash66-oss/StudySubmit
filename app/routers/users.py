@@ -6,10 +6,10 @@ from sqlmodel import select, func
 from app.database.db import commit
 from app.database.models import Assignment, AuditLog, Group, Subject, User, now
 from app.routers.assignments import scoped
-from app.routers.auth import profile
+from app.routers.auth import create_account, profile
 from app.routers.submissions import query_for
 from app.security.access import Actor, Database, audit, find, require
-from app.services.schemas import AccountUpdate, CatalogInput
+from app.services.schemas import AccountCreate, AccountUpdate, CatalogInput
 
 router = APIRouter(tags=["administration"])
 CATALOG = {"groups": Group, "subjects": Subject}
@@ -19,6 +19,22 @@ CATALOG = {"groups": Group, "subjects": Subject}
 def users(database: Database, user: Actor):
     require(user, "admin")
     return [profile(account) for account in database.exec(select(User).order_by(User.name))]
+
+
+@router.post("/users", status_code=201)
+def add_user(payload: AccountCreate, database: Database, user: Actor):
+    require(user, "admin")
+    return create_account(database, payload, role=payload.role, actor=user)
+
+
+@router.delete("/users/{identifier}", status_code=204)
+def remove_user(identifier: int, database: Database, user: Actor):
+    require(user, "admin")
+    if user.id == identifier:
+        raise HTTPException(400, "Өз тіркелгіңізді жоя алмайсыз")
+    database.delete(find(database, User, identifier))
+    audit(database, "account_deleted", user)
+    commit(database)
 
 
 @router.put("/users/{identifier}")

@@ -1,0 +1,14 @@
+PASS: 01-landing-desktop
+PASS: 03-registration
+PASS: 04-teacher
+PASS: 05-assignment
+PASS: 06-submission
+PASS: 07-grade
+PASS: 08-admin
+PASS: 09-testing-center
+PASS: 10-student
+PASS: 11-student-mobile
+PASS: 12-swagger
+PASS: desktop/mobile, registration, all roles, assignment, upload, grade, Testing Control Center, Swagger
+PASS: Streamlit AppTest verifies that the administrator can create and delete a teaching account using the live local API.
+PASS: mobile student opens the sidebar and navigates to assignments

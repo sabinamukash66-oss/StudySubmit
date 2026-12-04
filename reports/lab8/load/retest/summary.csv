@@ -1,0 +1,2 @@
+Users,Duration (s),Average (ms),Median (ms),P95 (ms),Throughput (success/s),RPS,Requests,Failures,Error (%),CPU avg (%),RAM max (MiB)
+100,180,1293.2,930,3200,46.0,46.0,7967,0,0.0,74.23,826.28

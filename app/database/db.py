@@ -11,7 +11,7 @@ def make_engine(path):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(
         f"sqlite:///{path}", connect_args={"check_same_thread": False},
-        pool_size=10, max_overflow=30, pool_timeout=5,
+        pool_size=10, max_overflow=30, pool_timeout=5, hide_parameters=True,
     )
 
     @event.listens_for(engine, "connect")

@@ -1,5 +1,7 @@
 import pytest
 
+from scripts.seed import DEMO_PASSWORD
+
 
 def test_items_get(client, headers):
     response = client.get("/items", headers=headers["student"])
@@ -46,3 +48,20 @@ def test_catalog_crud(client, headers):
     path = f'/catalog/groups/{result.json()["id"]}'
     assert client.put(path, headers=admin, json={"name": "New Group"}).json()["name"] == "New Group"
     assert client.delete(path, headers=admin).status_code == 204
+
+
+def test_admin_can_create_edit_and_delete_account(client, headers):
+    payload = {"email": "new-teacher@study.local", "password": DEMO_PASSWORD,
+               "name": "New Teacher", "role": "teacher"}
+    assert client.post("/users", headers=headers["student"], json=payload).status_code == 403
+    admin = headers["admin"]
+    created = client.post("/users", headers=admin, json=payload)
+    assert created.status_code == 201
+    assert created.json()["role"] == "teacher"
+    assert "password_hash" not in created.json()
+    path = f'/users/{created.json()["id"]}'
+    updated = client.put(path, headers=admin, json={"name": "Updated Teacher", "role": "teacher"})
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "Updated Teacher"
+    assert client.delete(path, headers=admin).status_code == 204
+    assert client.post("/auth/login", json={"email": payload["email"], "password": DEMO_PASSWORD}).status_code == 401

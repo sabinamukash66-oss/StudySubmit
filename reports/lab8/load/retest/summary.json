@@ -1,0 +1,16 @@
+[
+  {
+    "Users": 100,
+    "Duration (s)": 180,
+    "Average (ms)": 1293.2,
+    "Median (ms)": 930,
+    "P95 (ms)": 3200,
+    "Throughput (success/s)": 46.0,
+    "RPS": 46.0,
+    "Requests": 7967,
+    "Failures": 0,
+    "Error (%)": 0.0,
+    "CPU avg (%)": 74.23,
+    "RAM max (MiB)": 826.28
+  }
+]
