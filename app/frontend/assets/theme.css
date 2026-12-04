@@ -1,0 +1,33 @@
+:root{--ink:#151827;--muted:#565d76;--blue:#3457ff;--line:#e4e6f2}
+.stApp{background:#f7f8fc;color:var(--ink)}
+[data-testid=stHeader]{background:transparent;height:2.25rem}
+#MainMenu,footer,[data-testid=stToolbar]{display:none}
+[data-testid=stMainBlockContainer]{max-width:1360px;padding:3.5rem 3.4rem 3rem}
+[data-testid=stSidebar]{background:#fff;border-right:1px solid var(--line)}
+[data-testid=stSidebar] [data-testid=stMarkdownContainer] h2{letter-spacing:-.06em}
+[data-testid=stMetric]{padding:1rem 1.15rem;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 25px #1c29800a}
+[data-testid=stMetricValue]{font-weight:750;color:#202766}
+[data-testid=stVerticalBlockBorderWrapper]{border-radius:20px;background:#ffffffa6}
+.stButton button,.stDownloadButton button{border-radius:12px;font-weight:690}
+.ss-nav{display:flex;gap:22px;align-items:center;justify-content:space-between;padding:0 0 22px;border-bottom:1px solid var(--line)}
+.ss-brand,.ss-nav a,.ss-hero a{color:var(--ink);text-decoration:none;font-weight:700}
+.ss-brand{font-size:24px;letter-spacing:-.065em;white-space:nowrap}
+.ss-mark{display:inline-grid;place-items:center;background:#3457ff;color:#fff;width:33px;height:33px;border-radius:10px;margin-right:7px;font-size:22px;vertical-align:middle}
+.ss-links,.ss-actions{display:flex;align-items:center;gap:23px;flex-wrap:wrap}.ss-nav .ss-register,.ss-hero .ss-cta{background:var(--blue);color:white;padding:12px 17px;border-radius:12px;box-shadow:0 9px 23px #3457ff35}
+.ss-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:555px;margin:27px 0 34px;padding:44px;border-radius:34px;background:radial-gradient(ellipse at 77% 44%,#d8ccff 0,transparent 56%),linear-gradient(114deg,#fff 11%,#eef0ff 70%,#f6efff);overflow:hidden;border:1px solid #fff;box-shadow:0 20px 75px #32226713}
+.ss-kicker{font-size:12px;letter-spacing:.16em;font-weight:800;color:#473aba;text-transform:uppercase}
+.ss-hero h1{font-size:clamp(42px,5.8vw,90px);line-height:.96;letter-spacing:-.078em;margin:21px 0;padding:0;font-weight:850}
+.ss-hero h1 span{color:#473cdf}
+.ss-hero p:not(.ss-kicker){font-size:clamp(16px,1.6vw,21px);color:#4e5270;max-width:400px;line-height:1.52;margin:0 0 28px}
+.ss-art{width:121%;margin-left:-11%;filter:saturate(1.08);animation:ss-float 5s ease-in-out infinite;transition:transform .55s;pointer-events:none}
+.ss-hero:has(.ss-copy:hover) .ss-art{transform:perspective(850px) rotateY(-8deg) rotateX(5deg) scale(1.04)}
+.ss-art-zone:hover .ss-art{transform:perspective(850px) rotateY(12deg) rotateX(-8deg) scale(1.06)}
+@keyframes ss-float{50%{translate:0 -13px}}
+.ss-bento{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:16px;margin:12px 0 36px}
+.ss-card{position:relative;overflow:hidden;min-height:175px;border-radius:24px;padding:26px;background:white;border:1px solid var(--line);transition:transform .28s,box-shadow .28s}
+.ss-card:hover{transform:translateY(-5px);box-shadow:0 15px 30px #290d8020}
+.ss-card:nth-child(2){background:#e9e4ff}.ss-card:nth-child(3){background:#ecf8d9}.ss-card h3{font-size:22px;letter-spacing:-.04em;margin-top:10px}.ss-card p{color:#41455f}.ss-card svg{width:30px;height:30px;stroke:#4436d4;stroke-width:1.7;fill:none}
+.ss-banner{padding:26px 30px;border-radius:25px;margin:0 0 16px;background:radial-gradient(ellipse at 90% 20%,#dad0ff,transparent 65%),#fff;border:1px solid #e6e3f8}.ss-banner h1{letter-spacing:-.065em;font-size:clamp(32px,5vw,58px);margin:0;padding:0}
+.ss-pipe{display:flex;gap:8px;flex-wrap:wrap;padding:12px;align-items:center}.ss-pipe span{background:#e9e4ff;border-radius:12px;padding:9px;color:#362aa6;font-weight:700}.ss-pipe i{color:#3457ff;animation:ss-pulse 1.25s infinite alternate}@keyframes ss-pulse{to{opacity:.23}}
+@media(max-width:840px){[data-testid=stMainBlockContainer]{padding:2.8rem 1rem 2rem}.ss-nav{gap:12px}.ss-links{gap:12px}.ss-links a[href^="#"]{display:none}.ss-hero{grid-template-columns:1fr;min-height:0;padding:25px 23px;margin-top:16px}.ss-art{width:min(100%,580px);margin:0 auto;display:block}.ss-hero h1{font-size:clamp(42px,10vw,68px)}.ss-bento{grid-template-columns:1fr}.ss-actions{gap:13px}}
+@media(prefers-reduced-motion:reduce){.ss-art,.ss-pipe i{animation:none}.ss-card{transition:none}}

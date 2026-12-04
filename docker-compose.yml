@@ -1,0 +1,33 @@
+services:
+  backend:
+    build: .
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    environment:
+      STUDYSUBMIT_DB: /srv/data/studysubmit.sqlite
+    volumes: [study_data:/srv/data]
+    networks: [study]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://127.0.0.1:8000/health', timeout=3).raise_for_status()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports: ["127.0.0.1:${UI_PORT:-8501}:8501"]
+    environment:
+      STUDYSUBMIT_API: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [study]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://127.0.0.1:8501/_stcore/health', timeout=3).raise_for_status()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+networks:
+  study:
+volumes:
+  study_data:

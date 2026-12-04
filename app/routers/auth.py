@@ -47,7 +47,7 @@ def login(payload: Login, database: Database):
     token = issue(database, user)
     audit(database, "login", user)
     commit(database)
-    return {"access_token": token, "token_type": "bearer", "user": profile(user)}
+    return {"access_token": token, "token_type": "bearer", "user": profile(user)}  # nosec B105 - protocol scheme label, no credential
 
 
 @router.get("/me")
