@@ -17,7 +17,7 @@ jobs:
         run: |
           mkdir -p artifacts
           set -o pipefail
-          pytest -v --junitxml=artifacts/junit.xml --cov=app --cov-report=term --cov-report=html:artifacts/coverage --cov-report=xml:artifacts/coverage.xml | tee artifacts/pytest.txt
+          python -m pytest -v --junitxml=artifacts/junit.xml --cov=app --cov-report=term --cov-report=html:artifacts/coverage --cov-report=xml:artifacts/coverage.xml | tee artifacts/pytest.txt
       - name: Bandit security scan
         if: always()
         run: bandit -r app -f json -o artifacts/bandit.json
