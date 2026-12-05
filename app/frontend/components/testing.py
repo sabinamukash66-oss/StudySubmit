@@ -217,7 +217,17 @@ def documents():
 def ci_results():
     pipeline(["Checkout", "Python", "pytest", "Coverage", "Bandit", "Docker", "Artifacts"])
     github = os.getenv("STUDYSUBMIT_GITHUB_URL", "").rstrip("/")
-    if github and safe_link(github):
+    evidence = read_json(REPORTS / "final/github-actions.json")
+    if evidence:
+        status = evidence.get("conclusion") or evidence.get("state")
+        labels = {"success": "Сәтті аяқталды", "failure": "Қате аяқталды", "queued": "Кезекте",
+                  "in_progress": "Орындалып жатыр", "cancelled": "Тоқтатылды"}
+        st.metric("GitHub Actions", labels.get(status, status or "Күйі белгісіз"))
+        if evidence.get("commit"):
+            st.caption(f"Тексерілген Git нұсқасы {evidence['commit'][:12]}")
+        if safe_link(evidence.get("url", "")):
+            st.link_button("Тексеріс нәтижесін ашу", evidence["url"])
+    elif github and safe_link(github):
         st.link_button("GitHub Actions", github + "/actions")
         st.caption("Ағымдағы іске қосылым күйі GitHub Actions бетінде жарияланады.")
     else:
@@ -234,7 +244,15 @@ def center():
     st.html(f"""<section class="qa-hero"><div><p class="qa-eyebrow">STUDYSUBMIT · LAB 07 / 08</p>
       <h2>{title}</h2><p>Айғақтар, тексеру сценарийлері және қорғау материалдары.</p></div>
       <img alt="" aria-hidden="true" src="data:image/svg+xml;base64,{shield}"></section>""")
-    lab7, lab8 = st.tabs(["LAB 07 — Негізгі сапа", "LAB 08 — Кешенді тексеріс"])
+    lab7, lab8, audit_tab = st.tabs(["LAB 07 — Негізгі сапа", "LAB 08 — Кешенді тексеріс", "AI Code Audit"])
+    with audit_tab:
+        st.subheader("Codex арқылы код аудиті")
+        audit_path = ROOT / "docs/AI_Code_Audit_KZ.md"
+        if audit_path.is_file():
+            st.markdown(audit_path.read_text())
+        attachment(audit_path, "Codex аудитін жүктеу")
+        attachment(REPORTS / "final/pytest.txt", "Аудиттен кейінгі pytest")
+        attachment(REPORTS / "final/security.json", "Аудиттің HTTP дәлелдері")
     with lab7:
         for path, name in (
             (REPORTS / "graphs/er.png", "ER диаграммасы"),

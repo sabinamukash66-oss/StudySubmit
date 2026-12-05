@@ -40,3 +40,10 @@ jobs:
         with:
           name: studysubmit-reports
           path: artifacts
+  windows-scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise classroom wrappers on Windows with a Docker command fixture
+        shell: pwsh
+        run: ./.github/windows-script-check.ps1

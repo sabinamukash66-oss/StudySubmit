@@ -347,7 +347,7 @@ def prepare_download(row, key):
     if st.button("Файлды дайындау", key=f"prepare-{key}"):
         content = api("GET", f'/submissions/{row["id"]}/file', binary=True)
         if content is not None:
-            st.download_button("Файлды жүктеу", content, file_name=row["filename"], key=f"download-{key}")
+            st.download_button("Файлды жүктеу", content, file_name=row["filename"], key=f"download-{key}", on_click="ignore")
 
 
 def assignments(role):
@@ -364,31 +364,42 @@ def assignments(role):
     previous = {row["assignment_id"]: row for row in (api("GET", "/submissions") or [])} if role == "student" else {}
     if not rows:
         st.info("Сүзгіге сәйкес тапсырма табылмады.")
+    if role == "student" and rows:
+        by_id = {item["id"]: item for item in rows}
+        selected = st.selectbox("Тапсырманы ашу", list(by_id),
+                                format_func=lambda identifier: by_id[identifier]["title"])
+        item = by_id[selected]
+        row = previous.get(selected)
+        code, label, tone = assignment_status(item, row)
+        subject_name = html.escape(subjects.get(item["subject_id"], "Пән"))
+        with st.container(border=True, key=f"student-task-{selected}"):
+            st.subheader(item["title"])
+            st.html(f'<div class="ss-task-meta"><span class="ss-chip">{subject_name}</span>'
+                    f'<span class="ss-chip">{format_deadline(item["deadline"])}</span>'
+                    f'<span class="ss-chip">100 балл</span><span class="ss-chip ss-chip-{tone}">{label}</span></div>'
+                    f'<p class="ss-task-copy">{html.escape(item["description"])}</p>')
+            if row:
+                st.caption(f"Алдыңғы файл · {row['filename']}")
+                if row.get("comment"):
+                    st.write(row["comment"])
+                prepare_download(row, f"assignment-{selected}")
+            if code == "revision_required" or (not row and tone != "late"):
+                with st.form(f"submission_{selected}"):
+                    file = st.file_uploader("Жұмыс файлы (10 МБ дейін)", type=["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "zip", "rar"])
+                    if st.form_submit_button("Жұмысты қайта жіберу" if row else "Жұмысты жіберу", type="primary"):
+                        if file:
+                            feedback(api("POST", f"/submissions/{selected}", files={"file": (file.name, file.getvalue(), file.type)}),
+                                     "Жұмыс жіберілді.")
+                        else:
+                            st.warning("Файлды таңдаңыз.")
+        return
     for item in rows:
         identifier = item["id"]
-        row = previous.get(identifier)
-        code, label, tone = assignment_status(item, row)
-        with st.expander(f'{item["title"]}  /  {subjects.get(item["subject_id"], "Пән")}'):
-            badge = f'<span class="ss-chip ss-chip-{tone}">{label}</span>' if role == "student" else ""
-            st.html(f'<div class="ss-task-meta"><span class="ss-chip">{html.escape(subjects.get(item["subject_id"], "Пән"))}</span>'
-                    f'<span class="ss-chip">{format_deadline(item["deadline"])}</span><span class="ss-chip">100 балл</span>{badge}</div>'
+        subject_name = subjects.get(item["subject_id"], "Пән")
+        with st.expander(f'{item["title"]}  /  {subject_name}', key=f"assignment-panel-{identifier}"):
+            st.html(f'<div class="ss-task-meta"><span class="ss-chip">{html.escape(subject_name)}</span>'
+                    f'<span class="ss-chip">{format_deadline(item["deadline"])}</span><span class="ss-chip">100 балл</span></div>'
                     f'<p class="ss-task-copy">{html.escape(item["description"])}</p>')
-            if role == "student":
-                if row:
-                    st.caption(f"Алдыңғы файл · {row['filename']}")
-                    if row.get("comment"):
-                        st.write(row["comment"])
-                    prepare_download(row, f"assignment-{identifier}")
-                if code == "revision_required" or not row and tone != "late":
-                    with st.form(f"submission_{identifier}"):
-                        file = st.file_uploader("Жұмыс файлы (10 МБ дейін)", type=["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "zip", "rar"])
-                        button_label = "Жұмысты қайта жіберу" if row else "Жұмысты жіберу"
-                        if st.form_submit_button(button_label, type="primary"):
-                            if file:
-                                feedback(api("POST", f"/submissions/{identifier}", files={"file": (file.name, file.getvalue(), file.type)}),
-                                         "Жұмыс жіберілді.")
-                            else:
-                                st.warning("Файлды таңдаңыз.")
             if role == "teacher":
                 assignment_form(item, groups, subjects)
                 confirm = st.checkbox("Тапсырманы жоюды растаймын", key=f"confirm_{identifier}")
@@ -604,7 +615,6 @@ def main():
     if page != "Шолу":
         banner(page, ROLE[role])
     if notice := st.session_state.pop("notice", None):
-        st.toast(notice)
         st.success(notice)
     if page == "Шолу":
         dashboard(user, api("GET", "/dashboard") or {})
