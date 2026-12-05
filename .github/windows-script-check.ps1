@@ -36,3 +36,5 @@ $env:STUDYSUBMIT_SCRIPT_ENGINE_DOWN = "1"
 "" | cmd.exe /d /c START_WINDOWS.bat
 if ($LASTEXITCODE -ne 1) { throw "Engine-down check failed, exit $LASTEXITCODE" }
 Write-Host "PASS: all three Windows wrappers executed in cmd.exe with the Docker contract fixture."
+
+exit 0
