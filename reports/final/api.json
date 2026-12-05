@@ -1,0 +1,253 @@
+[
+  {
+    "method": "GET",
+    "endpoint": "/items",
+    "request": null,
+    "expected": 200,
+    "actual": 200,
+    "response": [
+      {
+        "id": 1,
+        "teacher_id": 2,
+        "subject_id": 1,
+        "group_id": 1,
+        "description": "FastAPI көмегімен тапсырмаларды басқару маршрутын жобалаңыз.",
+        "title": "REST API жобалау",
+        "deadline": "2026-12-06T20:35:23.928517+00:00"
+      },
+      {
+        "id": 2,
+        "teacher_id": 2,
+        "subject_id": 1,
+        "group_id": 1,
+        "description": "SQLite транзакциясында COMMIT пен ROLLBACK нәтижелерін салыстырыңыз.",
+        "title": "Дерекқор транзакциялары",
+        "deadline": "2026-12-09T20:35:23.963152+00:00"
+      },
+      {
+        "id": 3,
+        "teacher_id": 2,
+        "subject_id": 1,
+        "group_id": 1,
+        "description": "HTTP жауаптарының күй кодтарын және мазмұнын тексеріңіз.",
+        "title": "Интеграциялық тесттер",
+        "deadline": "2026-12-12T20:35:23.982018+00:00"
+      },
+      {
+        "id": 4,
+        "teacher_id": 2,
+        "subject_id": 2,
+        "group_id": 1,
+        "description": "Оқу сервисінің мобильді интерфейсін зерттеп, қорытынды жазыңыз.",
+        "title": "Қолжетімді интерфейс",
+        "deadline": "2026-12-15T20:35:23.999593+00:00"
+      },
+      {
+        "id": 5,
+        "teacher_id": 2,
+        "subject_id": 2,
+        "group_id": 1,
+        "description": "Жауап уақытын өлшеп, өнімділік есебін тіркеңіз.",
+        "title": "Жүйе өнімділігі",
+        "deadline": "2026-12-18T20:35:24.004472+00:00"
+      },
+      {
+        "id": 6,
+        "teacher_id": 2,
+        "subject_id": 2,
+        "group_id": 1,
+        "description": "Оқу үлгерімі бойынша диаграмма әзірлеңіз.",
+        "title": "Деректерді визуалдау",
+        "deadline": "2026-12-21T20:35:24.006890+00:00"
+      }
+    ],
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/items",
+    "request": {
+      "title": "HTTP integration 7c1f8c10",
+      "description": "Integration test of assignment CRUD",
+      "group_id": 1,
+      "subject_id": 1,
+      "deadline": "2026-12-19T20:35:35.662032+00:00"
+    },
+    "expected": 201,
+    "actual": 201,
+    "response": {
+      "id": 7,
+      "teacher_id": 2,
+      "subject_id": 1,
+      "group_id": 1,
+      "description": "Integration test of assignment CRUD",
+      "title": "HTTP integration 7c1f8c10",
+      "deadline": "2026-12-19T20:35:35.662032+00:00"
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/assignments/7",
+    "request": {
+      "title": "HTTP integration 7c1f8c10 updated",
+      "description": "Integration test of assignment CRUD",
+      "group_id": 1,
+      "subject_id": 1,
+      "deadline": "2026-12-19T20:35:35.662032+00:00"
+    },
+    "expected": 200,
+    "actual": 200,
+    "response": {
+      "id": 7,
+      "teacher_id": 2,
+      "subject_id": 1,
+      "group_id": 1,
+      "description": "Integration test of assignment CRUD",
+      "title": "HTTP integration 7c1f8c10 updated",
+      "deadline": "2026-12-19T20:35:35.662032+00:00"
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/assignments/7",
+    "request": null,
+    "expected": 204,
+    "actual": 204,
+    "response": null,
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/assignments/7",
+    "request": null,
+    "expected": 404,
+    "actual": 404,
+    "response": {
+      "detail": "Тапсырма табылмады"
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/items",
+    "request": {
+      "title": "",
+      "description": "Integration test of assignment CRUD",
+      "group_id": 1,
+      "subject_id": 1,
+      "deadline": "2026-12-19T20:35:35.662032+00:00"
+    },
+    "expected": 422,
+    "actual": 422,
+    "response": {
+      "detail": "Тапсырма атауы кемінде 2 таңбадан тұруы керек",
+      "fields": [
+        {
+          "path": [
+            "body",
+            "title"
+          ],
+          "type": "string_too_short",
+          "message": "Тапсырма атауы кемінде 2 таңбадан тұруы керек"
+        }
+      ]
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/items",
+    "request": {},
+    "expected": 422,
+    "actual": 422,
+    "response": {
+      "detail": "Тапсырма атауы міндетті түрде толтырылуы керек",
+      "fields": [
+        {
+          "path": [
+            "body",
+            "title"
+          ],
+          "type": "missing",
+          "message": "Тапсырма атауы міндетті түрде толтырылуы керек"
+        },
+        {
+          "path": [
+            "body",
+            "description"
+          ],
+          "type": "missing",
+          "message": "Сипаттама міндетті түрде толтырылуы керек"
+        },
+        {
+          "path": [
+            "body",
+            "subject_id"
+          ],
+          "type": "missing",
+          "message": "Пән міндетті түрде толтырылуы керек"
+        },
+        {
+          "path": [
+            "body",
+            "group_id"
+          ],
+          "type": "missing",
+          "message": "Оқу тобы міндетті түрде толтырылуы керек"
+        },
+        {
+          "path": [
+            "body",
+            "deadline"
+          ],
+          "type": "missing",
+          "message": "Дедлайн міндетті түрде толтырылуы керек"
+        }
+      ]
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/items",
+    "request": "{\"title\":",
+    "expected": 400,
+    "actual": 400,
+    "response": {
+      "detail": "JSON пішімі қате",
+      "fields": [
+        {
+          "path": [
+            "body",
+            9
+          ],
+          "type": "json_invalid",
+          "message": "Өріс мәні жарамсыз"
+        }
+      ]
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/items",
+    "request": null,
+    "expected": 401,
+    "actual": 401,
+    "response": {
+      "detail": "Жүйеге кіріңіз"
+    },
+    "result": "PASS",
+    "conclusion": "Келісімшарт сақталды"
+  }
+]

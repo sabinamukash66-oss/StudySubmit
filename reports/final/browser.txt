@@ -1,0 +1,18 @@
+PASS: 01-landing-desktop
+PASS: 02-landing-mobile
+PASS: 14-login
+PASS: 15-registration-validation
+PASS: 03-registration
+PASS: 04-teacher
+PASS: 05-assignment
+PASS: 06-submission
+PASS: 16-review-return
+PASS: 07-grade
+PASS: 13-student-grade-journal
+PASS: 08-admin
+PASS: 09-testing-center
+PASS: 24-ai-code-audit
+PASS: 10-student
+PASS: 11-student-mobile
+PASS: 12-swagger
+PASS: desktop/mobile, registration, all roles, assignment, upload, rubric, returned work, grade journal, Testing Control Center, Swagger

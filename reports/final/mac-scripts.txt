@@ -1,0 +1,132 @@
+ Container studysubmit_verification-frontend-1 Stopping 
+ Container studysubmit_verification-frontend-1 Stopped 
+ Container studysubmit_verification-backend-1 Stopping 
+ Container studysubmit_verification-backend-1 Stopped 
+Қызметтер тоқтатылды. Деректер сақталды.
+ Image studysubmit_verification-backend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 608B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 659B 0.0s done
+#2 DONE 0.8s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 1.7s
+
+#4 [internal] load .dockerignore
+#4 transferring context:
+#4 transferring context: 136B 0.0s done
+#4 DONE 1.0s
+
+#5 [1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.9s done
+#5 DONE 1.0s
+
+#6 [internal] load build context
+#6 transferring context: 258.17kB 0.1s done
+#6 DONE 1.0s
+
+#7 [4/8] RUN sed '/^playwright/d; /^python-docx/d; /^locust/d; /^matplotlib/d; /^psutil/d' requirements.txt > /tmp/container-requirements.txt     && pip install --no-cache-dir --disable-pip-version-check -r /tmp/container-requirements.txt     && useradd --system --uid 10001 study
+#7 CACHED
+
+#8 [5/8] RUN mkdir -p /srv/data && chown study /srv/data
+#8 CACHED
+
+#9 [6/8] COPY app app
+#9 DONE 1.7s
+
+#10 [7/8] COPY tests tests
+#10 DONE 2.2s
+
+#11 [8/8] COPY scripts scripts
+#11 DONE 1.5s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 2.6s done
+#12 exporting manifest sha256:3c5ac2f09fe2dcd184efc4895f17466ba591447de0bb8bf4274d2f552b5ca0c1
+#12 exporting manifest sha256:3c5ac2f09fe2dcd184efc4895f17466ba591447de0bb8bf4274d2f552b5ca0c1 0.2s done
+#12 exporting config sha256:54d1abecca13bae7f41c4a34bc7d1253fac240ccc480435551f4e49b67862a59
+#12 exporting config sha256:54d1abecca13bae7f41c4a34bc7d1253fac240ccc480435551f4e49b67862a59 0.2s done
+#12 exporting attestation manifest sha256:37e99f5a54a91f66972d82400dcd3aff2f5861afa57a3582e21663f5249c86c8
+#12 exporting attestation manifest sha256:37e99f5a54a91f66972d82400dcd3aff2f5861afa57a3582e21663f5249c86c8 0.5s done
+#12 exporting manifest list sha256:06c19e3087c1018fba48e65df13cfb582198c105714f43599bdf732ca121cfae
+#12 exporting manifest list sha256:06c19e3087c1018fba48e65df13cfb582198c105714f43599bdf732ca121cfae 0.3s done
+#12 naming to docker.io/library/studysubmit_verification-backend:latest
+#12 naming to docker.io/library/studysubmit_verification-backend:latest 0.1s done
+#12 unpacking to docker.io/library/studysubmit_verification-backend:latest
+#12 unpacking to docker.io/library/studysubmit_verification-backend:latest 1.4s done
+#12 DONE 5.8s
+
+#13 resolving provenance for metadata file
+#13 DONE 1.1s
+ Image studysubmit_verification-backend Built 
+ Container studysubmit_verification-backend-run-d93971426350 Creating 
+ Container studysubmit_verification-backend-run-d93971426350 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+rootdir: /srv
+plugins: anyio-4.16.0, cov-7.1.0
+collecting ... collected 50 items
+
+tests/test_api.py::test_items_get PASSED                                 [  2%]
+tests/test_api.py::test_items_create PASSED                              [  4%]
+tests/test_api.py::test_items_validation PASSED                          [  6%]
+tests/test_api.py::test_crud PASSED                                      [  8%]
+tests/test_api.py::test_public_endpoints[/health] PASSED                 [ 10%]
+tests/test_api.py::test_public_endpoints[/auth/groups] PASSED            [ 12%]
+tests/test_api.py::test_public_endpoints[/docs] PASSED                   [ 14%]
+tests/test_api.py::test_bad_json PASSED                                  [ 16%]
+tests/test_api.py::test_catalog_crud PASSED                              [ 18%]
+tests/test_api.py::test_admin_can_create_edit_and_delete_account PASSED  [ 20%]
+tests/test_assessment.py::test_review_resubmission_and_rubric PASSED     [ 22%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria0-completion] PASSED [ 24%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria1-accuracy] PASSED [ 26%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria2-quality] PASSED [ 28%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria3-timeliness] PASSED [ 30%]
+tests/test_assessment.py::test_status_change_hides_previous_grade PASSED [ 32%]
+tests/test_assessment.py::test_subject_progress_and_teacher_group_average PASSED [ 34%]
+tests/test_assessment.py::test_existing_sqlite_keeps_grades_on_additive_schema_update PASSED [ 36%]
+tests/test_assessment.py::test_registration_specific_errors_role_and_duplicate PASSED [ 38%]
+tests/test_business_logic.py::test_dashboard_from_database PASSED        [ 40%]
+tests/test_business_logic.py::test_complete_submission_workflow PASSED   [ 42%]
+tests/test_business_logic.py::test_grade_boundary[0-200] PASSED          [ 44%]
+tests/test_business_logic.py::test_grade_boundary[100-200] PASSED        [ 46%]
+tests/test_business_logic.py::test_grade_boundary[-1-422] PASSED         [ 48%]
+tests/test_business_logic.py::test_grade_boundary[101-422] PASSED        [ 50%]
+tests/test_business_logic.py::test_grade_boundary[9.5-422] PASSED        [ 52%]
+tests/test_business_logic.py::test_assignment_deadline PASSED            [ 54%]
+tests/test_business_logic.py::test_duplicate_submission PASSED           [ 56%]
+tests/test_business_logic.py::test_admin_cannot_deactivate_self PASSED   [ 58%]
+tests/test_database.py::test_connect_and_read PASSED                     [ 60%]
+tests/test_database.py::test_insert_update_delete_commit PASSED          [ 62%]
+tests/test_database.py::test_rollback PASSED                             [ 64%]
+tests/test_database.py::test_foreign_key PASSED                          [ 66%]
+tests/test_security.py::test_login_errors[student@study.local--422] PASSED [ 68%]
+tests/test_security.py::test_login_errors[student@study.local-Wrong-o123!-401] PASSED [ 70%]
+tests/test_security.py::test_login_errors[unknown@study.local-StudyDemo-2026!-401] PASSED [ 72%]
+tests/test_security.py::test_login_errors[broken-email-StudyDemo-2026!-422] PASSED [ 74%]
+tests/test_security.py::test_weak_registration PASSED                    [ 76%]
+tests/test_security.py::test_requires_authentication[/items] PASSED      [ 78%]
+tests/test_security.py::test_requires_authentication[/audit] PASSED      [ 80%]
+tests/test_security.py::test_requires_authentication[/users] PASSED      [ 82%]
+tests/test_security.py::test_requires_authentication[/submissions/1/file] PASSED [ 84%]
+tests/test_security.py::test_student_role_boundary PASSED                [ 86%]
+tests/test_security.py::test_sessions_and_redacted_audit PASSED          [ 88%]
+tests/test_security.py::test_other_students_file PASSED                  [ 90%]
+tests/test_security.py::test_disallowed_upload[payload.html] PASSED      [ 92%]
+tests/test_security.py::test_disallowed_upload[invalid.pdf] PASSED       [ 94%]
+tests/test_security.py::test_upload_limit PASSED                         [ 96%]
+tests/test_security.py::test_benign_apostrophe_in_search PASSED          [ 98%]
+tests/test_security.py::test_user_content_is_returned_as_json PASSED     [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.12/site-packages/starlette/testclient.py:51
+  /usr/local/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 50 passed, 1 warning in 10.88s ========================

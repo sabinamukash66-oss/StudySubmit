@@ -1,0 +1,91 @@
+[
+  {
+    "operation": "CONNECT",
+    "before": null,
+    "after": 1,
+    "result": "PASS"
+  },
+  {
+    "operation": "INSERT",
+    "before": [
+      "АТ-25",
+      "АТ-26"
+    ],
+    "after": [
+      "Integration",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "result": "PASS"
+  },
+  {
+    "operation": "COMMIT",
+    "before": [
+      "Integration",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "after": [
+      "Integration",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "result": "PASS"
+  },
+  {
+    "operation": "SELECT",
+    "before": null,
+    "after": [
+      "Integration",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "result": "PASS"
+  },
+  {
+    "operation": "UPDATE",
+    "before": [
+      "Integration",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "after": [
+      "Integration updated",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "result": "PASS"
+  },
+  {
+    "operation": "DELETE",
+    "before": [
+      "Integration updated",
+      "АТ-25",
+      "АТ-26"
+    ],
+    "after": [
+      "АТ-25",
+      "АТ-26"
+    ],
+    "result": "PASS"
+  },
+  {
+    "operation": "NOT NULL / ROLLBACK",
+    "before": {
+      "original": [
+        "АТ-25",
+        "АТ-26"
+      ],
+      "pending": [
+        "Pending",
+        "АТ-25",
+        "АТ-26"
+      ]
+    },
+    "after": [
+      "АТ-25",
+      "АТ-26"
+    ],
+    "result": "PASS"
+  }
+]

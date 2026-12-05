@@ -1,0 +1,10 @@
+PASS: 01 — Архитектура
+PASS: 02 — REST API
+PASS: 03 — Дерекқор
+PASS: 04 — Жүктеме
+PASS: 05 — Қауіпсіздік
+PASS: 06 — Автоматты тесттер
+PASS: 07 — CI/CD
+PASS: 08 — Есептер
+PASS: DOCX download
+PASS: Testing Control Center renders the verified GitHub Actions run

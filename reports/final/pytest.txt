@@ -1,0 +1,87 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- [project]/.venv/bin/python
+rootdir: [project]
+plugins: locust-2.48.0, cov-7.1.0, anyio-4.16.0
+collecting ... collected 50 items
+
+tests/test_api.py::test_items_get PASSED                                 [  2%]
+tests/test_api.py::test_items_create PASSED                              [  4%]
+tests/test_api.py::test_items_validation PASSED                          [  6%]
+tests/test_api.py::test_crud PASSED                                      [  8%]
+tests/test_api.py::test_public_endpoints[/health] PASSED                 [ 10%]
+tests/test_api.py::test_public_endpoints[/auth/groups] PASSED            [ 12%]
+tests/test_api.py::test_public_endpoints[/docs] PASSED                   [ 14%]
+tests/test_api.py::test_bad_json PASSED                                  [ 16%]
+tests/test_api.py::test_catalog_crud PASSED                              [ 18%]
+tests/test_api.py::test_admin_can_create_edit_and_delete_account PASSED  [ 20%]
+tests/test_assessment.py::test_review_resubmission_and_rubric PASSED     [ 22%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria0-completion] PASSED [ 24%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria1-accuracy] PASSED [ 26%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria2-quality] PASSED [ 28%]
+tests/test_assessment.py::test_grade_criteria_validation[criteria3-timeliness] PASSED [ 30%]
+tests/test_assessment.py::test_status_change_hides_previous_grade PASSED [ 32%]
+tests/test_assessment.py::test_subject_progress_and_teacher_group_average PASSED [ 34%]
+tests/test_assessment.py::test_existing_sqlite_keeps_grades_on_additive_schema_update PASSED [ 36%]
+tests/test_assessment.py::test_registration_specific_errors_role_and_duplicate PASSED [ 38%]
+tests/test_business_logic.py::test_dashboard_from_database PASSED        [ 40%]
+tests/test_business_logic.py::test_complete_submission_workflow PASSED   [ 42%]
+tests/test_business_logic.py::test_grade_boundary[0-200] PASSED          [ 44%]
+tests/test_business_logic.py::test_grade_boundary[100-200] PASSED        [ 46%]
+tests/test_business_logic.py::test_grade_boundary[-1-422] PASSED         [ 48%]
+tests/test_business_logic.py::test_grade_boundary[101-422] PASSED        [ 50%]
+tests/test_business_logic.py::test_grade_boundary[9.5-422] PASSED        [ 52%]
+tests/test_business_logic.py::test_assignment_deadline PASSED            [ 54%]
+tests/test_business_logic.py::test_duplicate_submission PASSED           [ 56%]
+tests/test_business_logic.py::test_admin_cannot_deactivate_self PASSED   [ 58%]
+tests/test_database.py::test_connect_and_read PASSED                     [ 60%]
+tests/test_database.py::test_insert_update_delete_commit PASSED          [ 62%]
+tests/test_database.py::test_rollback PASSED                             [ 64%]
+tests/test_database.py::test_foreign_key PASSED                          [ 66%]
+tests/test_security.py::test_login_errors[student@study.local--422] PASSED [ 68%]
+tests/test_security.py::test_login_errors[student@study.local-Wrong-o123!-401] PASSED [ 70%]
+tests/test_security.py::test_login_errors[unknown@study.local-StudyDemo-2026!-401] PASSED [ 72%]
+tests/test_security.py::test_login_errors[broken-email-StudyDemo-2026!-422] PASSED [ 74%]
+tests/test_security.py::test_weak_registration PASSED                    [ 76%]
+tests/test_security.py::test_requires_authentication[/items] PASSED      [ 78%]
+tests/test_security.py::test_requires_authentication[/audit] PASSED      [ 80%]
+tests/test_security.py::test_requires_authentication[/users] PASSED      [ 82%]
+tests/test_security.py::test_requires_authentication[/submissions/1/file] PASSED [ 84%]
+tests/test_security.py::test_student_role_boundary PASSED                [ 86%]
+tests/test_security.py::test_sessions_and_redacted_audit PASSED          [ 88%]
+tests/test_security.py::test_other_students_file PASSED                  [ 90%]
+tests/test_security.py::test_disallowed_upload[payload.html] PASSED      [ 92%]
+tests/test_security.py::test_disallowed_upload[invalid.pdf] PASSED       [ 94%]
+tests/test_security.py::test_upload_limit PASSED                         [ 96%]
+tests/test_security.py::test_benign_apostrophe_in_search PASSED          [ 98%]
+tests/test_security.py::test_user_content_is_returned_as_json PASSED     [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/starlette/testclient.py:51
+  [project]/.venv/lib/python3.12/site-packages/starlette/testclient.py:51: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: [project]/reports/final/junit.xml -
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.12.16-final-0 _______________
+
+Name                         Stmts   Miss  Cover
+------------------------------------------------
+app/database/db.py              28      3    89%
+app/database/models.py          59      0   100%
+app/demo.py                      1      0   100%
+app/main.py                     72      6    92%
+app/routers/assignments.py      69      6    91%
+app/routers/auth.py             60      1    98%
+app/routers/items.py             5      0   100%
+app/routers/learning.py         33      0   100%
+app/routers/submissions.py     121      6    95%
+app/routers/users.py           106      7    93%
+app/security/access.py          44      1    98%
+app/services/schemas.py         71      4    94%
+app/services/validation.py      29      2    93%
+------------------------------------------------
+TOTAL                          698     36    95%
+Coverage HTML written to dir reports/final/coverage
+Coverage XML written to file reports/final/coverage.xml
+======================== 50 passed, 1 warning in 55.22s ========================

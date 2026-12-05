@@ -1,0 +1,4 @@
+2026-12-05T16:48:59.7429119Z StudySubmit дайын. http://localhost:8501
+2026-12-05T16:48:59.9419332Z Қызметтер тоқтатылды. Деректер сақталды.
+2026-12-05T16:49:00.3620620Z Docker Engine қолжетімсіз. Docker Desktop ашып, іске қосылуын күтіңіз.
+2026-12-05T16:49:00.3700315Z PASS: all three Windows wrappers executed in cmd.exe with the Docker contract fixture.

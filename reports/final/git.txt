@@ -1,0 +1,10 @@
+2f70d8d 2026-12-05 fix(ci): return success after the expected Windows engine error
+13dea01 2026-12-05 feat: add auditable defense evidence and verify classroom launchers
+c054836 2026-12-05 Merge remote-tracking branch 'origin/main'
+eebb7e8 2026-12-05 fix(ci): run pytest with the project on the Python import path
+e3950cd 2026-12-04 Update author and group information in README
+5e9d8c6 2026-12-05 feat: redesign learning dashboards and add rubric assessment
+3cfcb7f 2026-12-05 test: add integration tests and final documentation update
+9937fe8 2026-12-05 feat: add laboratory verification and resolve integration issues
+1ff3ecb 2026-12-05 feat: build Kazakh role dashboards and testing control center
+25383cd 2026-12-05 feat: implement StudySubmit LMS data model and API
