@@ -1,8 +1,10 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
+from sqlalchemy import func
 
-from app.database.models import Assignment, Group, User
+from app.database.models import (Assignment, AuditLog, Grade, Group, LoginSession, Submission,
+                                  SubmissionReview, Subject, User)
 
 
 def test_connect_and_read(engine):
@@ -50,3 +52,22 @@ def test_foreign_key(engine):
             session.commit()
         session.rollback()
         assert item.group_id != 99999
+
+
+def test_seed_contains_representative_records(engine):
+    expected = {
+        Group: 3,
+        Subject: 3,
+        User: 3,
+        Assignment: 6,
+        Submission: 3,
+        Grade: 3,
+        SubmissionReview: 3,
+        AuditLog: 3,
+    }
+    with Session(engine) as session:
+        for model, minimum in expected.items():
+            total = session.exec(select(func.count()).select_from(model)).one()
+            assert total >= minimum, f"{model.__name__} should have at least {minimum} seed rows"
+        # Login sessions are intentionally empty: demo users must authenticate and receive fresh tokens.
+        assert session.exec(select(func.count()).select_from(LoginSession)).one() == 0

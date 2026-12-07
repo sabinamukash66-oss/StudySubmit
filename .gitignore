@@ -15,3 +15,11 @@ data/
 .pytest-cache-files-*/
 playwright-report/
 test-results/
+
+.run/
+logs/
+*.log
+# Local database files
+data/*.sqlite
+data/*.sqlite-*
+data/*.db

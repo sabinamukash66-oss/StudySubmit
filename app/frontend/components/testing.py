@@ -44,7 +44,7 @@ def safe_link(value):
 
 def read_json(path):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except (OSError, ValueError):
         return None
 
@@ -249,7 +249,11 @@ def center():
         st.subheader("Codex арқылы код аудиті")
         audit_path = ROOT / "docs/AI_Code_Audit_KZ.md"
         if audit_path.is_file():
-            st.markdown(audit_path.read_text())
+            try:
+                audit_text = audit_path.read_text(encoding="utf-8", errors="replace")
+                st.markdown(audit_text)
+            except OSError as exc:
+                st.warning(f"Аудит есебін оқу мүмкін болмады: {exc}")
         attachment(audit_path, "Codex аудитін жүктеу")
         attachment(REPORTS / "final/pytest.txt", "Аудиттен кейінгі pytest")
         attachment(REPORTS / "final/security.json", "Аудиттің HTTP дәлелдері")

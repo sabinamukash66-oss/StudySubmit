@@ -1,5 +1,7 @@
 @echo off
 call "%~dp0scripts\teacher_windows.bat" start
-set "RESULT=%ERRORLEVEL%"
+if errorlevel 1 (
+  echo.
+  echo Іске қосу сәтсіз аяқталды. Қате хабарламасын оқыңыз.
+)
 pause
-exit /b %RESULT%

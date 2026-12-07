@@ -7,7 +7,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.demo import DEMO_PASSWORD
 from app.database.db import make_engine
-from app.database.models import Assignment, Grade, Group, Subject, Submission, User, now
+from app.database.models import Assignment, AuditLog, Grade, Group, Subject, Submission, SubmissionReview, User, now
 from app.security.access import passwords
 
 TITLES = [
@@ -26,9 +26,13 @@ def seed(path):
     with Session(engine) as database:
         if database.exec(select(User.id)).first():
             return
-        group, other = Group(name="АТ-25"), Group(name="АТ-26")
-        api, design = Subject(name="Ақпараттық жүйелер"), Subject(name="Цифрлық дизайн")
-        database.add_all([group, other, api, design])
+        group, other, third_group = Group(name="АТ-25"), Group(name="АТ-26"), Group(name="АТ-27")
+        api, design, programming = (
+            Subject(name="Ақпараттық жүйелер"),
+            Subject(name="Цифрлық дизайн"),
+            Subject(name="Бағдарламалау негіздері"),
+        )
+        database.add_all([group, other, third_group, api, design, programming])
         database.flush()
         encoded = passwords.hash(DEMO_PASSWORD)
         student = User(email="student@study.local", name="Айару Сәрсен", role="student", group_id=group.id, password_hash=encoded)
@@ -46,9 +50,19 @@ def seed(path):
                                         submitted=now() - timedelta(days=5 - index))
                 database.add(attachment)
                 database.flush()
-                if index < 2:
-                    database.add(Grade(submission_id=attachment.id, teacher_id=teacher.id, score=88 + 7 * index,
-                                       comment="Талаптар орындалды. Қорытындыны өз мысалыңызбен толықтырыңыз."))
+                score = (88, 95, 90)[index]
+                comment = "Талаптар орындалды. Қорытындыны өз мысалыңызбен толықтырыңыз."
+                database.add(Grade(submission_id=attachment.id, teacher_id=teacher.id, score=score, comment=comment))
+                database.add(SubmissionReview(
+                    submission_id=attachment.id, status="graded", comment=comment,
+                    completion=(35, 38, 36)[index], accuracy=(26, 29, 27)[index],
+                    quality=(18, 19, 18)[index], timeliness=(9, 9, 9)[index],
+                ))
+        database.add_all([
+            AuditLog(actor_id=student.id, event="account_registered"),
+            AuditLog(actor_id=teacher.id, event="assignment_created"),
+            AuditLog(actor_id=teacher.id, event="submission_graded"),
+        ])
         database.commit()
 
 

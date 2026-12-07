@@ -85,10 +85,10 @@ def test_subject_progress_and_teacher_group_average(client, headers):
     assert sum(row["assignment_count"] for row in subjects) == 6
     assert sum(row["completed_count"] for row in subjects) == 3
     assessed = next(row for row in subjects if row["average_score"] is not None)
-    assert assessed["teacher_names"] and assessed["average_score"] == 91.5
+    assert assessed["teacher_names"] and assessed["average_score"] == 91.0
     teacher = client.get("/dashboard", headers=headers["teacher"]).json()
-    assert teacher["reviewed"] == 2
-    assert teacher["group_averages"][0]["average_score"] == 91.5
+    assert teacher["reviewed"] == 3
+    assert teacher["group_averages"][0]["average_score"] == 91.0
     assert client.get("/subjects/progress", headers=headers["teacher"]).status_code == 403
 
 

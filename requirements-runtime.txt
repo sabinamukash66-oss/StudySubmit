@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+sqlmodel>=0.0.37,<1
+sqlalchemy>=2,<2.1
+streamlit>=1.58,<2
+requests>=2.32,<3
+plotly>=6,<7
+argon2-cffi>=23,<26
+python-multipart>=0.0.20,<1
+defusedxml>=0.7,<1

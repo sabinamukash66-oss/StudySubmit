@@ -14,9 +14,9 @@ def collect(folder):
     for users, duration in SCENARIOS:
         if not (folder / f"{users}.html").is_file():
             continue
-        with (folder / f"{users}_stats.csv").open() as file:
+        with (folder / f"{users}_stats.csv").open(encoding="utf-8", newline="") as file:
             aggregate = next(row for row in csv.DictReader(file) if row["Name"] == "Aggregated")
-        with (folder / f"{users}.resources.csv").open() as file:
+        with (folder / f"{users}.resources.csv").open(encoding="utf-8", newline="") as file:
             resources = list(csv.DictReader(file))
         total, failures = int(aggregate["Request Count"]), int(aggregate["Failure Count"])
         rows.append({

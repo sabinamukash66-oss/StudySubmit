@@ -1,0 +1,28 @@
+{
+  "environment": "ChatGPT Linux container; Python 3.13.5; FastAPI 0.128.2; SQLAlchemy 2.0.50; SQLModel 0.0.50",
+  "api_integration": {
+    "passed": 9,
+    "total": 9
+  },
+  "database_integration": {
+    "passed": 7,
+    "total": 7
+  },
+  "security_scenarios": {
+    "passed": 12,
+    "total": 12
+  },
+  "server_health": "HTTP 200",
+  "seed_records": {
+    "groups": 3,
+    "subjects": 3,
+    "users": 3,
+    "assignments": 6,
+    "submissions": 3,
+    "grades": 3,
+    "submission_reviews": 3,
+    "audit_logs": 3,
+    "login_sessions": 0
+  },
+  "note": "Temporary SQLite DB and local Uvicorn instance. Login sessions are intentionally not seeded; users must authenticate to receive fresh session tokens. Not a Windows execution."
+}

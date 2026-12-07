@@ -46,7 +46,7 @@ QUESTIONS = [
 
 def read(path):
     file = ROOT / path
-    return json.loads(file.read_text()) if file.is_file() else None
+    return json.loads(file.read_text(encoding="utf-8", errors="replace")) if file.is_file() else None
 
 
 def new_document(number, theme):
@@ -80,7 +80,7 @@ def new_document(number, theme):
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     for text in (theme, "StudySubmit", "№5 нұсқа. Университеттік LMS"):
         document.add_paragraph(text).alignment = WD_ALIGN_PARAGRAPH.CENTER
-    readme = (PROJECT / "README.md").read_text()
+    readme = (PROJECT / "README.md").read_text(encoding="utf-8", errors="replace")
     author = re.search(r"^- \*\*Автор\*\* (.+)$", readme, re.M)
     group = re.search(r"^- \*\*Топ\*\* (.+)$", readme, re.M)
     para = document.add_paragraph(
@@ -145,7 +145,7 @@ def evidence(filename, baseline=None):
 
 def evidence_json(filename, baseline=None):
     path, stage = evidence(filename, baseline)
-    return (json.loads(path.read_text()), stage) if path.is_file() else ([], stage)
+    return (json.loads(path.read_text(encoding="utf-8", errors="replace")), stage) if path.is_file() else ([], stage)
 
 
 def figure(document, path, title, explanation, *, width=6.0):
@@ -173,7 +173,7 @@ def archive_graph(document, filename, title, explanation, *, width=5.8):
 
 
 def functions(path, *names):
-    source = (PROJECT / path).read_text()
+    source = (PROJECT / path).read_text(encoding="utf-8", errors="replace")
     by_name = {
         node.name: ast.get_source_segment(source, node)
         for node in ast.walk(ast.parse(source))
@@ -542,7 +542,7 @@ def ci_section(document):
             "Workflow push және pull_request үшін дайындалды. Жергілікті Compose пен pytest тексерістері бөлек жүргізілді.",
             "GitHub Actions, Python, pytest, Bandit, Docker Compose.")
     paragraphs(document, "Төменде есеп дайындалған сәттегі .github/workflows/test.yml файлының толық мазмұны берілген.")
-    code(document, (PROJECT / ".github/workflows/test.yml").read_text().strip())
+    code(document, (PROJECT / ".github/workflows/test.yml").read_text(encoding="utf-8", errors="replace").strip())
     table(document, ["Кезең", "Міндеті"], [
         ("Checkout және Setup Python", "Репозиторийді алып, жұмыс ортасын және Python нұсқасын белгілейді."),
         ("Install dependencies", "Жоба тәуелділіктерін requirements.txt арқылы орнатады."),

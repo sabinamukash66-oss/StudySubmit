@@ -1,138 +1,202 @@
-# StudySubmit Premium
+# StudySubmit — студенттердің жұмыстарын қабылдау жүйесі
 
-- **Автор** Мұқаш Сабина
-- **Топ** ИС-24,А-2
-- **Оқу нұсқасы** №5, университеттік LMS
+**Пәні:** Ақпараттық жүйелердің қолданбалы бағдарламалық жасақтамасы  
+**Жоба түрі:** Университеттің оқу тапсырмаларын қабылдау және бағалау жүйесі  
+**Технологиялар:** Python 3.11–3.13, FastAPI, SQLModel, SQLite, Streamlit, Requests, pytest, Locust, Bandit, Docker Compose.
 
-## 1. Пәндік аймақтың сипаттамасы
+## 1. Жобаның мақсаты
 
-StudySubmit университеттегі тапсырма тарату, жұмыс қабылдау және бағалау үдерістерін бір ортаға жинайды. Студент өз тобының тапсырмаларын көреді, жұмысын жібереді, бағасын және оқытушы пікірін оқиды. Оқытушы тапсырмалар мен өзіне жіберілген жұмыстарды басқарады. Әкімші тіркелгілерді, рөлдерді, пайдаланушылардың белсенділігін, топтар мен пәндерді басқарады және аудит пен тест есептерін қарайды.
+StudySubmit студенттерге өз тобына берілген тапсырмаларды көруге және орындалған жұмыс файлдарын жіберуге мүмкіндік береді. Оқытушы өз тапсырмалары бойынша жіберілген жұмыстарды қарап, бағалап, кері байланыс береді. Әкімші пайдаланушыларды, оқу топтарын және пәндерді басқарады.
 
-Бастапқы ASP.NET Core MVC жобасы Identity және SQL Server қолданады. Premium нұсқасы оның үш рөлін, топқа тағайындауды, файлдарды авторизациямен жүктеуді, 0–100 бағасын және аудитті Python жүйесіне тасымалдайды. Жаңа SQLite дерекқоры дербес. Бастапқы деректің дампын импорттау қарастырылмаған.
+## 2. Жүйе архитектурасы
 
-## 2. Деректер архитектурасы және ER диаграммасы
+- **Frontend:** Streamlit интерфейсі (`app/frontend/ui.py`).
+- **Backend:** FastAPI REST API (`app/main.py`, `app/routers/`).
+- **ORM және деректер қоры:** SQLModel + SQLite (`app/database/`).
+- **Аутентификация:** Argon2 хэштері және мерзімі бар Bearer сессия токендері.
+- **Рөлдер:** `student`, `teacher`, `admin`.
+- **Тестілеу:** pytest, FastAPI TestClient, Locust және Bandit.
+- **CI/CD:** GitHub Actions (`.github/workflows/test.yml`).
+
+![Жүйе архитектурасы](reports/graphs/architecture.svg)
 
 ![ER диаграммасы](reports/graphs/er.svg)
 
-Браузер → Streamlit → Requests → FastAPI → SQLModel / SQLAlchemy → SQLite. Файлдың байттары және метадеректері бір SQLite транзакциясында сақталады. Баға жіберілген жұмыспен бір-бір байланыста. Топ, пән және тапсырма сыртқы кілттермен байланысады. Құпиясөз Argon2id көмегімен хэштеледі. Bearer токенінің дайджесті мен аяқталу уақыты сақталады.
+## 3. Негізгі мүмкіндіктер
 
-- [Бастапқы жобаны талдау](docs/Source_Analysis_KZ.md)
-- [Жүйе архитектурасы](reports/graphs/architecture.svg)
-- [Компоненттердің тәуекелдері және интеграция нүктелері](reports/lab8/architecture.md)
-- [Codex көмегімен орындалған аудит](reports/lab7/audit.md)
+### Студент
+- тіркелу және жүйеге кіру;
+- өз тобына арналған тапсырмаларды көру;
+- тапсырманы іздеу және пән бойынша сүзу;
+- PDF, Office және ZIP/RAR файлдарын 10 МБ шегінде жіберу;
+- жұмыс мәртебесін, бағасын және оқытушы пікірін көру.
 
-## 3. Технологиялық стек
+### Оқытушы
+- тапсырма құру, толық өзгерту (PUT), ішінара өзгерту (PATCH) және жою;
+- өз тапсырмаларына жіберілген жұмыстарды көру және файлды жүктеу;
+- жұмысты тексеруге алу немесе түзетуге қайтару;
+- 0–100 балл немесе критерийлер бойынша баға қою.
 
-Python 3.12, FastAPI, Uvicorn, SQLModel, SQLAlchemy, SQLite, Streamlit, Requests, HTML, CSS, JavaScript, SVG, Plotly, Matplotlib, pytest, pytest-cov, httpx, FastAPI TestClient, Locust, Bandit, psutil, Docker, Docker Compose, Git және GitHub Actions. Codex кодты әзірлеу, ревью, тесттерді орындау және құжаттаманы дайындау үшін қолданылды.
+### Әкімші
+- пайдаланушы тіркелгілерін басқару;
+- топтар мен пәндерді басқару;
+- аудит журналын көру;
+- жүйе статистикасын қарау.
 
-## 4. Жергілікті орналастыру
+## 4. Жоба құрылымы
 
-Python 3.12 және екі бос порт қажет. Бірінші терминалда:
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python -m scripts.seed --db data/demo.sqlite
-STUDYSUBMIT_DB=data/demo.sqlite python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```text
+StudySubmit_Premium/
+├── app/
+│   ├── database/       # SQLModel модельдері, engine және сессия
+│   ├── routers/        # FastAPI маршруттары
+│   ├── security/       # аутентификация және рөлдер
+│   ├── services/       # валидация және схемалар
+│   └── frontend/       # Streamlit интерфейсі мен компоненттері
+├── tests/              # pytest автоматты және интеграциялық тесттері
+├── load_tests/         # Locust сценарийлері
+├── scripts/            # seed, интеграция, жүктеме және есеп скрипттері
+├── reports/            # диаграммалар, тест нәтижелері және скриншоттар
+├── docs/               # зертханалық есептер мен нұсқаулықтар
+├── Dockerfile
+├── Dockerfile.frontend
+├── docker-compose.yml
+├── requirements.txt
+└── README.md
 ```
 
-Екінші терминалда:
+## 5. Windows жүйесінде іске қосу (Docker міндетті емес)
 
-```bash
-source .venv/bin/activate
-python -m streamlit run app/frontend/ui.py --server.address 127.0.0.1
-```
+### Алдын ала орнату
+1. Windows 10/11.
+2. Python 3.12 (ұсынылады; 3.11 немесе 3.13 та қолданыла алады).
+3. Python орнатқанда **Add Python to PATH** және Python Launcher (`py`) параметрлерін қосыңыз.
 
-- Интерфейс — http://localhost:8501
-- Swagger — http://localhost:8000/docs
-- Денсаулық тексерісі — http://localhost:8000/health
+### Бірінші іске қосу
+1. Архивті толық шығарып алыңыз.
+2. `StudySubmit_Premium` бумасын ашыңыз.
+3. `START_WINDOWS.bat` файлын екі рет басыңыз.
+4. Бірінші іске қосуда виртуалды орта `.venv` жасалады және `requirements-runtime.txt` тәуелділіктері орнатылады. Интернет қосулы болуы керек.
+5. Демо SQLite базасы `data/studysubmit.sqlite` ішінде жасалады.
+6. Екі сервис іске қосылады, браузер автоматты түрде ашылады.
 
-| Рөл | Оқу тіркелгісі |
-| --- | --- |
+Мекенжайлар:
+- Streamlit интерфейсі: <http://localhost:8501>
+- FastAPI Swagger UI: <http://localhost:8000/docs>
+- Health check: <http://localhost:8000/health>
+
+Қайта іске қосу үшін де `START_WINDOWS.bat` қолданылады. Тоқтату үшін `STOP_WINDOWS.bat` файлын басыңыз. База файлы жойылмайды.
+
+### Оқу демо тіркелгілері
+
+| Рөл | Email |
+|---|---|
 | Студент | `student@study.local` |
 | Оқытушы | `teacher@study.local` |
 | Әкімші | `admin@study.local` |
 
-Үшеуінің ортақ оқу құпиясөзі — `StudyDemo-2026!`. Бұл оқу деректері жергілікті демонстрацияға арналған. Swagger-де `POST /auth/login` жауабынан алынған `access_token` мәнін Authorize терезесіне енгізіңіз.
+Демо құпиясөзі: `StudyDemo-2026!`
 
-### Docker
+Бұл тіркелгілер тек жергілікті оқу демосына арналған. Нақты жүйеде қолданбаңыз. Демо режимі Windows launcher арқылы ғана қосылады.
 
-Docker daemon іске қосулы болуы керек. Порттар бос болған соң:
+### Қолмен іске қосу (егер BAT файлын іске қосқыңыз келмесе)
 
-```bash
-docker compose down
-docker compose up --build -d --wait
-docker compose exec backend python -m scripts.seed --db /srv/data/studysubmit.sqlite
-docker compose ps
+PowerShell терминалында `StudySubmit_Premium` бумасына өтіп:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements-runtime.txt
+python -m scripts.seed --db data/studysubmit.sqlite
+$env:STUDYSUBMIT_DB = "data/studysubmit.sqlite"
+$env:STUDYSUBMIT_DEMO_MODE = "1"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Backend ішкі желіде `backend:8000` арқылы қолжетімді. SQLite деректері `study_data` томында сақталады. Compose порттарын `API_PORT` және `UI_PORT` арқылы өзгертуге болады. Есептерді контейнерге көшіру үшін frontend кескінін қайта жинаңыз.
+Екінші PowerShell терезесінде:
 
-## 5. Тесттерді іске қосу
+```powershell
+cd "путь\к\StudySubmit_Premium"
+.\.venv\Scripts\Activate.ps1
+$env:STUDYSUBMIT_API = "http://127.0.0.1:8000"
+python -m streamlit run app/frontend/ui.py --server.address 127.0.0.1 --server.port 8501
+```
 
-```bash
+Егер PowerShell venv белсендіруге рұқсат бермесе, `.venv\Scripts\python.exe -m ...` түрінде тікелей іске қосыңыз.
+
+## 6. Тестілеу
+
+Барлық dev/test тәуелділіктерін орнатып, pytest және Bandit тексерістерін орындау үшін:
+
+```text
+RUN_TESTS_WINDOWS.bat
+```
+
+Қолмен:
+
+```powershell
+python -m pip install -r requirements.txt
 python -m pytest -v
-python -m pytest -v --junitxml=reports/lab8/junit.xml --cov=app \
-  --cov-report=html:reports/lab8/coverage --cov-report=xml:reports/lab8/coverage.xml
-python -m scripts.test_html
-python -m scripts.integration
-bandit -r app -f json -o reports/lab8/bandit.json
-python -m scripts.load
-python -m scripts.load_summary
-python -m scripts.diagrams
-python -m scripts.browser
+python -m bandit -r app
 ```
 
-HTTP тексерісі алдын ала іске қосылған жергілікті оқу API серверін қолданады. SQLite тексерісі мен pytest бөлек дерекқорларды қолданады. Locust скрипті 8018 портында өз Uvicorn үдерісін іске қосады және 5, 20, 50, 100 пайдаланушыны тиісінше 1, 2, 3, 3 минут жүргізеді. Браузер сценарийі жергілікті Google Chrome-ды қолданады және демонстрациялық базаға оқу жазбаларын енгізеді.
+Тесттер `tests/` бумасында орналасқан. Тесттер оқшауланған уақытша SQLite базасын пайдаланады; жергілікті оқу деректерін өзгертпейді.
 
-- [№7 зертханалық есеп](docs/Lab_07_Report.docx)
-- [№8 зертханалық есеп](docs/Lab_08_Report.docx)
-- [Қорғауға дайындық](docs/Defense_KZ.md)
-- [pytest хаттамасы](reports/lab8/pytest.txt)
-- [Locust жиынтығы](reports/lab8/load/summary.csv)
-- [GitHub Actions конфигурациясы](.github/workflows/test.yml)
+## 7. №8 зертханалық жұмыстың интеграциялық және жүктемелік сынақтары
 
-GitHub Actions алғашқы рұқсат етілген push немесе pull request кезінде іске қосылады. Репозиторийді GitHub-та жариялау автордың мақұлдауынан кейін орындалады.
+1. Алдымен `START_WINDOWS.bat` арқылы серверді іске қосыңыз.
+2. `RUN_LAB8_WINDOWS.bat` файлын іске қосыңыз.
+3. Скрипт API/дерекқор/қауіпсіздік тексерістерін жүргізеді.
+4. Locust сценарийлері мына ретпен орындалады: 5 пайдаланушы / 1 минут; 20 / 2 минут; 50 / 3 минут; 100 / 3 минут.
+5. Нәтижелер `reports/lab8/` және `reports/lab8/load/` бумаларына сақталады.
 
-Қамту есептері FastAPI backend кодын өлшейді. Streamlit интерфейсі Playwright браузер сценарийімен тексеріледі. Жүктемелік түзетуден кейінгі 100 пайдаланушының деректері `reports/lab8/load/retest` бумасында сақталады.
+Жүктемелік тестілеу бірнеше минутқа созылады. Оны орындау кезінде компьютерді өшірмеңіз. Бұл тесті тек өзіңіздің жергілікті оқу серверіңізге орындаңыз.
 
-## Оқытушыға арналған демо іске қосу
+## 8. Docker арқылы іске қосу (ЛР №6)
 
-- macOS жүйесінде `START_MAC.command`, Windows жүйесінде `START_WINDOWS.bat` файлын ашыңыз.
-- `RUN_TESTS_MAC.command` және `RUN_TESTS_WINDOWS.bat` pytest-ті оқшауланған Docker контейнерінде іске қосады.
-- `STOP_MAC.command` және `STOP_WINDOWS.bat` контейнерлерді тоқтатады, SQLite томын сақтайды.
-- [Оқытушы нұсқаулығы](docs/Instructor_KZ.md)
+Docker Desktop орнатылған жағдайда:
+- `START_DOCKER_WINDOWS.bat` — контейнерлерді құрастырып іске қосу;
+- `STOP_DOCKER_WINDOWS.bat` — контейнерлерді тоқтату.
 
-Демонстрациялық батырмалар тек `compose.demo.yml` арқылы оқу режимінде ашылады. Әдеттегі Compose іске қосылымы оқу есептік жазбаларына арналған жылдам кіруді қоспайды.
+Немесе:
 
-## Соңғы тексеріс пен мұрағат
+```powershell
+docker compose -f docker-compose.yml -f compose.demo.yml up --build -d --wait
+```
 
-[Соңғы тест хаттамалары](reports/final) және [алдыңғы нәтижелер](reports/lab8) бөлек сақталады. Ұзақ Locust сценарийлері бастапқы өлшем ретінде сақталады. CI жұмыс ағыны тест, қамту, Bandit, Docker жинау, healthcheck және артефактілерді жариялау кезеңдерін қамтиды.
+Compose желісінде Streamlit backend-ке `http://backend:8000` мекенжайы арқылы қосылады. SQLite деректері Docker volume ішінде сақталады.
 
-## Интерфейс және жұмыс ағыны
+## 9. Git және GitHub
 
-![StudySubmit басты беті](reports/final/screenshots/01-landing-desktop.png)
+Жоба `.gitignore` және `.dockerignore` файлдарымен жабдықталған. `.venv`, кэш, локалдық SQLite дерекқоры және құпия конфигурациялар репозиторийге жіберілмейді.
 
-[Студент кабинеті](reports/final/screenshots/10-student.png) · [Оқытушы кабинеті](reports/final/screenshots/04-teacher.png) · [Әкімші кабинеті](reports/final/screenshots/08-admin.png) · [Бағалар журналы](reports/final/screenshots/13-student-grade-journal.png) · [Тестілеуді басқару орталығы](reports/final/screenshots/09-testing-center.png)
+Өз GitHub репозиторийіңізге жібермес бұрын `git remote -v` арқылы remote мекенжайын тексеріңіз. Қажет болса, өз репозиторийіңіздің URL мекенжайын орнатыңыз:
 
-![Жүйе архитектурасы](reports/graphs/architecture.svg)
+```bash
+git remote set-url origin https://github.com/USERNAME/REPOSITORY.git
+git status
+git add .
+git commit -m "feat: complete StudySubmit information system"
+git push -u origin main
+```
 
-## Тексеріс нәтижелері
+## 10. Технология мен зертханалық жұмыстардың сәйкестігі
 
-[![StudySubmit CI](https://github.com/germgne7-cmd/StudySubmit-Premium/actions/workflows/test.yml/badge.svg)](https://github.com/germgne7-cmd/StudySubmit-Premium/actions/workflows/test.yml)
+| Зертхана | Жобадағы іске асырылуы |
+|---|---|
+| №1 — архитектура, ER, Git, Python орта | `reports/graphs/`, README, `.gitignore`, Git репозиторийі, Windows venv launcher |
+| №2 — SQLModel, FK, seed | `app/database/models.py`, `app/database/db.py`, `scripts/seed.py` |
+| №3 — FastAPI, GET/POST, Depends, Swagger | `app/main.py`, `app/routers/`, `/docs` |
+| №4 — PUT/PATCH/DELETE, query filters | `/items` және `/assignments` маршруттары; `search`, `subject_id` параметрлері |
+| №5 — Streamlit, Requests, кесте, формалар | `app/frontend/ui.py`, `app/frontend/components/` |
+| №6 — Docker және Compose | `Dockerfile`, `Dockerfile.frontend`, `docker-compose.yml`, `.dockerignore` |
+| №7 — pytest, TestClient, CI | `tests/`, `.github/workflows/test.yml` |
+| №8 — интеграция, БД транзакциясы, Locust, қауіпсіздік, CI/CD | `scripts/final_checks.py`, `scripts/load.py`, `load_tests/locustfile.py`, `tests/`, Bandit, GitHub Actions |
 
-| Тексеріс | Нәтиже |
-| --- | --- |
-| pytest | 50 сәтті сынақ, backend қамтуы 95% |
-| HTTP API және SQLite | 9 HTTP және 7 дерекқор тексерісі сәтті |
-| Қауіпсіздік | 12 HTTP сценарийі сәтті, Bandit 0 ескерту |
-| Соңғы Locust smoke | 5 пайдаланушы, 20 секунд, 65 сұрау, 0 қате |
+## 11. Маңызды ескертулер
 
-[Codex аудиті және код айырмалары](docs/AI_Code_Audit_KZ.md) · [pytest HTML](reports/final/tests.html) · [Алдыңғы жүктеме өлшемдері](reports/lab8/load/summary.csv) · [Соңғы қысқа жүктеме өлшемі](reports/final/load-smoke.json)
-
-[Расталған GitHub Actions нәтижесі](https://github.com/germgne7-cmd/StudySubmit-Premium/actions/runs/47544176535) · Linux pytest, Bandit және Docker Compose тексерістері сәтті. Windows runner үш скриптті Docker пәрмендерінің сынақ үлгісімен орындады.
-
-## Басқа компьютерге көшіру
-
-Docker және Git орнатыңыз. Жобаны `git clone https://github.com/germgne7-cmd/StudySubmit-Premium.git` пәрменімен көшіріп, жоба бумасынан операциялық жүйеңізге арналған іске қосу скриптін ашыңыз. Жаңа компьютер бос SQLite томын жасап, оқу деректерін енгізеді. Қолданыстағы деректер қажет болса, бастапқы компьютердегі SQLite томының бөлек сақтық көшірмесін қолданыңыз.
+- Жоба осы нұсқада Python/FastAPI/SQLModel/Streamlit технологияларына бейімделген. Бұрынғы ASP.NET Core MVC жобасы архивтің жоғарғы деңгейінде бөлек сақталады, бірақ зертханалық тапсырмаларды орындау үшін осы Python нұсқасын қолданыңыз.
+- Жергілікті Python нұсқасы, тәуелділіктер және нақты Windows компьютеріндегі порттардың бос болуы іске қосуға әсер етуі мүмкін.
+- Алдыңғы Mac компьютерінен келген `reports/` ішіндегі нәтижелер — бұрын жасалған есептер. Өз Windows компьютеріңіздегі жаңа нәтижелерді `RUN_TESTS_WINDOWS.bat` және `RUN_LAB8_WINDOWS.bat` арқылы қайта жасаңыз.
+- Жүктемелік тест нәтижелері алдын ала ойдан толтырылмайды: олар Locust нақты іске қосылғаннан кейін ғана есепке енгізіледі.

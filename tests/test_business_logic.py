@@ -7,7 +7,7 @@ def test_dashboard_from_database(client, headers):
     result = client.get("/dashboard", headers=headers["student"]).json()
     assert result["assignments"] == 6
     assert result["submissions"] == 3
-    assert result["average"] == 91.5
+    assert result["average"] == 91.0
 
 
 def test_complete_submission_workflow(client, headers, assignment):

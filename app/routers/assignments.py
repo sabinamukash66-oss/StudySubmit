@@ -6,7 +6,7 @@ from sqlmodel import select
 from app.database.db import commit
 from app.database.models import Assignment, Group, Subject, now
 from app.security.access import Actor, Database, audit, find, require
-from app.services.schemas import AssignmentInput
+from app.services.schemas import AssignmentInput, AssignmentPatch
 
 router = APIRouter(prefix="/assignments", tags=["assignments"])
 
@@ -78,6 +78,34 @@ def update(identifier: int, payload: AssignmentInput, database: Database, user: 
             raise HTTPException(409, "Жұмыс жіберілген тапсырманың тобын өзгерту мүмкін емес")
     item.sqlmodel_update(payload.model_dump())
     audit(database, "assignment_updated", user)
+    commit(database)
+    database.refresh(item)
+    return display(item)
+
+
+@router.patch("/{identifier}")
+def partial_update(identifier: int, payload: AssignmentPatch, database: Database, user: Actor):
+    item = owned(database, user, identifier)
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(422, "Кемінде бір жарамды өзгеріс енгізіңіз")
+    candidate = {
+        "title": changes.get("title", item.title),
+        "description": changes.get("description", item.description),
+        "subject_id": changes.get("subject_id", item.subject_id),
+        "group_id": changes.get("group_id", item.group_id),
+        "deadline": changes.get("deadline", item.deadline),
+    }
+    if candidate["deadline"] <= now():
+        raise HTTPException(400, "Тапсыру мерзімі болашақта болуы керек")
+    find(database, Subject, candidate["subject_id"])
+    find(database, Group, candidate["group_id"])
+    if candidate["group_id"] != item.group_id:
+        from app.database.models import Submission
+        if database.exec(select(Submission.id).where(Submission.assignment_id == item.id)).first():
+            raise HTTPException(409, "Жұмыс жіберілген тапсырманың тобын өзгерту мүмкін емес")
+    item.sqlmodel_update(changes)
+    audit(database, "assignment_partially_updated", user)
     commit(database)
     database.refresh(item)
     return display(item)

@@ -7,58 +7,58 @@
     "actual": 200,
     "response": [
       {
-        "id": 1,
-        "teacher_id": 2,
-        "subject_id": 1,
         "group_id": 1,
         "description": "FastAPI көмегімен тапсырмаларды басқару маршрутын жобалаңыз.",
+        "deadline": "2026-12-09T16:18:12.129949+00:00",
+        "id": 1,
+        "subject_id": 1,
         "title": "REST API жобалау",
-        "deadline": "2026-12-06T20:35:23.928517+00:00"
+        "teacher_id": 2
       },
       {
-        "id": 2,
-        "teacher_id": 2,
-        "subject_id": 1,
         "group_id": 1,
         "description": "SQLite транзакциясында COMMIT пен ROLLBACK нәтижелерін салыстырыңыз.",
+        "deadline": "2026-12-12T16:18:12.132353+00:00",
+        "id": 2,
+        "subject_id": 1,
         "title": "Дерекқор транзакциялары",
-        "deadline": "2026-12-09T20:35:23.963152+00:00"
+        "teacher_id": 2
       },
       {
-        "id": 3,
-        "teacher_id": 2,
-        "subject_id": 1,
         "group_id": 1,
         "description": "HTTP жауаптарының күй кодтарын және мазмұнын тексеріңіз.",
+        "deadline": "2026-12-15T16:18:12.133611+00:00",
+        "id": 3,
+        "subject_id": 1,
         "title": "Интеграциялық тесттер",
-        "deadline": "2026-12-12T20:35:23.982018+00:00"
+        "teacher_id": 2
       },
       {
-        "id": 4,
-        "teacher_id": 2,
-        "subject_id": 2,
         "group_id": 1,
         "description": "Оқу сервисінің мобильді интерфейсін зерттеп, қорытынды жазыңыз.",
+        "deadline": "2026-12-18T16:18:12.134224+00:00",
+        "id": 4,
+        "subject_id": 2,
         "title": "Қолжетімді интерфейс",
-        "deadline": "2026-12-15T20:35:23.999593+00:00"
+        "teacher_id": 2
       },
       {
-        "id": 5,
-        "teacher_id": 2,
-        "subject_id": 2,
         "group_id": 1,
         "description": "Жауап уақытын өлшеп, өнімділік есебін тіркеңіз.",
+        "deadline": "2026-12-21T16:18:12.134388+00:00",
+        "id": 5,
+        "subject_id": 2,
         "title": "Жүйе өнімділігі",
-        "deadline": "2026-12-18T20:35:24.004472+00:00"
+        "teacher_id": 2
       },
       {
-        "id": 6,
-        "teacher_id": 2,
-        "subject_id": 2,
         "group_id": 1,
         "description": "Оқу үлгерімі бойынша диаграмма әзірлеңіз.",
+        "deadline": "2026-12-24T16:18:12.134638+00:00",
+        "id": 6,
+        "subject_id": 2,
         "title": "Деректерді визуалдау",
-        "deadline": "2026-12-21T20:35:24.006890+00:00"
+        "teacher_id": 2
       }
     ],
     "result": "PASS",
@@ -68,22 +68,22 @@
     "method": "POST",
     "endpoint": "/items",
     "request": {
-      "title": "HTTP integration 7c1f8c10",
+      "title": "HTTP integration 52781a90",
       "description": "Integration test of assignment CRUD",
       "group_id": 1,
       "subject_id": 1,
-      "deadline": "2026-12-19T20:35:35.662032+00:00"
+      "deadline": "2026-12-22T16:18:21.114719+00:00"
     },
     "expected": 201,
     "actual": 201,
     "response": {
-      "id": 7,
-      "teacher_id": 2,
-      "subject_id": 1,
       "group_id": 1,
       "description": "Integration test of assignment CRUD",
-      "title": "HTTP integration 7c1f8c10",
-      "deadline": "2026-12-19T20:35:35.662032+00:00"
+      "deadline": "2026-12-22T16:18:21.114719+00:00",
+      "id": 7,
+      "subject_id": 1,
+      "title": "HTTP integration 52781a90",
+      "teacher_id": 2
     },
     "result": "PASS",
     "conclusion": "Келісімшарт сақталды"
@@ -92,22 +92,22 @@
     "method": "PUT",
     "endpoint": "/assignments/7",
     "request": {
-      "title": "HTTP integration 7c1f8c10 updated",
+      "title": "HTTP integration 52781a90 updated",
       "description": "Integration test of assignment CRUD",
       "group_id": 1,
       "subject_id": 1,
-      "deadline": "2026-12-19T20:35:35.662032+00:00"
+      "deadline": "2026-12-22T16:18:21.114719+00:00"
     },
     "expected": 200,
     "actual": 200,
     "response": {
-      "id": 7,
-      "teacher_id": 2,
-      "subject_id": 1,
       "group_id": 1,
       "description": "Integration test of assignment CRUD",
-      "title": "HTTP integration 7c1f8c10 updated",
-      "deadline": "2026-12-19T20:35:35.662032+00:00"
+      "deadline": "2026-12-22T16:18:21.114719+00:00",
+      "id": 7,
+      "subject_id": 1,
+      "title": "HTTP integration 52781a90 updated",
+      "teacher_id": 2
     },
     "result": "PASS",
     "conclusion": "Келісімшарт сақталды"
@@ -142,7 +142,7 @@
       "description": "Integration test of assignment CRUD",
       "group_id": 1,
       "subject_id": 1,
-      "deadline": "2026-12-19T20:35:35.662032+00:00"
+      "deadline": "2026-12-22T16:18:21.114719+00:00"
     },
     "expected": 422,
     "actual": 422,

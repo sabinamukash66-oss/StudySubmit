@@ -62,6 +62,29 @@ class AssignmentInput(BaseModel):
         return value.astimezone(timezone.utc)
 
 
+class AssignmentPatch(BaseModel):
+    title: Name | None = None
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=5000)] | None = None
+    subject_id: int | None = Field(default=None, gt=0)
+    group_id: int | None = Field(default=None, gt=0)
+    deadline: datetime | None = None
+
+    @field_validator("deadline")
+    @classmethod
+    def patch_deadline_utc(cls, value):
+        if value is not None:
+            if value.tzinfo is None:
+                raise ValueError("Уақыт белдеуін көрсетіңіз")
+            return value.astimezone(timezone.utc)
+        return value
+
+    @model_validator(mode="after")
+    def at_least_one_change(self):
+        if not self.model_fields_set or all(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Кемінде бір өзгертілетін өрісті көрсетіңіз")
+        return self
+
+
 Comment = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
 SubmissionStatus = Literal["submitted", "in_review", "graded", "revision_required"]
 

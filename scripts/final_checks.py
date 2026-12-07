@@ -1,5 +1,6 @@
 """Create evidence using the local synthetic teaching database."""
 import json
+import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -59,6 +60,11 @@ def security_checks():
 
 
 def main():
+    global HOST
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default="http://127.0.0.1:8000")
+    args = parser.parse_args()
+    HOST = args.host.rstrip("/")
     OUT.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as temporary:
         database = db_checks(Path(temporary) / f"{uuid4().hex}.sqlite")

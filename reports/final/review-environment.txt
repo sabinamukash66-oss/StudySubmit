@@ -1,0 +1,23 @@
+StudySubmit source review — execution evidence
+Environment: ChatGPT Linux container, Python 3.13.5
+FastAPI: 0.128.2
+SQLAlchemy: 2.0.50
+SQLModel: 0.0.50 (pure-Python package from the supplied Mac virtual environment)
+
+Static validation:
+- Python compileall (app, tests, scripts, load_tests): PASSED.
+- pytest: 57 passed (JUnit evidence: review-environment-junit.xml).
+
+Real HTTP / database / security validation:
+- Started Uvicorn against a temporary seeded SQLite database.
+- /health returned HTTP 200.
+- API integration checks: 9/9 PASS.
+- Database integration checks: 7/7 PASS (connect, insert, select, commit, update, delete, rollback).
+- Security checks: 12/12 PASS.
+- Seed rows: 3 groups, 3 subjects, 3 users, 6 assignments, 3 submissions, 3 grades, 3 submission reviews, 3 audit events. Login sessions are intentionally empty and are created only after authentication.
+
+Limitations:
+- This is not a Windows execution.
+- Locust load scenarios (5/20/50/100 users) were not executed in this environment.
+- Bandit was not installed in this environment; run RUN_TESTS_WINDOWS.bat on Windows.
+- Docker Compose and GitHub Actions were not executed in this review environment. GitHub Actions must be verified in the user's own GitHub repository.
