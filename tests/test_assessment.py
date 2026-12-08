@@ -79,10 +79,10 @@ def test_status_change_hides_previous_grade(client, headers):
 
 def test_subject_progress_and_teacher_group_average(client, headers):
     student = client.get("/dashboard", headers=headers["student"]).json()
-    assert (student["completed"], student["progress_percentage"]) == (3, 50)
+    assert (student["completed"], student["progress_percentage"]) == (3, 37.5)
     subjects = client.get("/subjects/progress", headers=headers["student"]).json()
-    assert len(subjects) == 2
-    assert sum(row["assignment_count"] for row in subjects) == 6
+    assert len(subjects) == 3
+    assert sum(row["assignment_count"] for row in subjects) == 8
     assert sum(row["completed_count"] for row in subjects) == 3
     assessed = next(row for row in subjects if row["average_score"] is not None)
     assert assessed["teacher_names"] and assessed["average_score"] == 91.0

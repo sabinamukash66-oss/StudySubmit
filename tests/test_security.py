@@ -22,7 +22,8 @@ def test_weak_registration(client):
     assert "weak" not in response.text
 
 
-@pytest.mark.parametrize("path", ["/items", "/audit", "/users", "/submissions/1/file"])
+@pytest.mark.parametrize("path", ["/items", "/audit", "/users", "/submissions/1/file",
+                                   "/notifications", "/activity/history"])
 def test_requires_authentication(client, path):
     assert client.get(path).status_code == 401
 

@@ -51,8 +51,9 @@ def client(engine, monkeypatch):
 def headers(engine):
     result = {}
     with Session(engine) as session:
-        for user in session.exec(select(User)):
-            result[user.role] = {"Authorization": f"Bearer {issue(session, user)}"}
+        for role in ("student", "teacher", "admin"):
+            user = session.exec(select(User).where(User.email == f"{role}@study.local")).first()
+            result[role] = {"Authorization": f"Bearer {issue(session, user)}"}
         session.commit()
     return result
 

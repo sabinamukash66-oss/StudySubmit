@@ -9,7 +9,7 @@ from sqlmodel import select
 
 from app.database.db import commit
 from app.database.models import Assignment, Grade, Group, Subject, Submission, SubmissionReview, User, now
-from app.security.access import Actor, Database, audit, find, require
+from app.security.access import Actor, Database, audit, find, notify, require
 from app.services.schemas import GradeCriteria, GradeInput, ReviewInput, SubmissionStatus
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
@@ -123,13 +123,19 @@ def submit(assignment_id: int, file: UploadFile, database: Database, user: Actor
         database.exec(update(Submission).where(Submission.id == identifier).values(
             filename=name, content=content, submitted=instant,
         ))
+        notify(database, assignment.teacher_id, "submission_resubmitted", "Студент жұмысты қайта жіберді",
+               f"{user.name}: {assignment.title}", "Жіберілген жұмыстар", identifier)
         audit(database, "submission_resubmitted", user)
     else:
         submission = Submission(assignment_id=assignment_id, student_id=user.id, filename=name, content=content)
         database.add(submission)
+        database.flush()
+        identifier = submission.id
+        notify(database, assignment.teacher_id, "submission_created", "Студент жұмыс тапсырды",
+               f"{user.name}: {assignment.title}", "Жіберілген жұмыстар", identifier)
         audit(database, "submission_created", user)
     commit(database)
-    return {"id": identifier if prior else submission.id, "filename": name}
+    return {"id": identifier, "filename": name}
 
 
 @router.get("/{identifier}/file")
@@ -162,6 +168,11 @@ def review(identifier: int, payload: ReviewInput, database: Database, user: Acto
     instant = now()
     store_review(database, identifier, row.status, payload.status, payload.comment, instant)
     event = "submission_review_started" if payload.status == "in_review" else "submission_returned"
+    item = find(database, Submission, identifier)
+    assignment = find(database, Assignment, row.assignment_id)
+    title = "Оқытушы жұмысты тексеруге алды" if payload.status == "in_review" else "Жұмысты толықтыру қажет"
+    message = f"{assignment.title}: {payload.comment}" if payload.comment else assignment.title
+    notify(database, item.student_id, event, title, message, "Бағалар журналы", identifier)
     audit(database, event, user)
     commit(database)
     return {"status": payload.status, "comment": payload.comment, "reviewed_at": instant}
@@ -180,6 +191,11 @@ def grade(identifier: int, payload: GradeInput, database: Database, user: Actor)
     statement = insert(Grade).values(**values, submission_id=identifier, teacher_id=user.id, updated=instant)
     store_review(database, identifier, row.status, "graded", payload.comment, instant, criteria)
     database.exec(statement.on_conflict_do_update(index_elements=["submission_id"], set_={**values, "updated": instant}))
+    item = find(database, Submission, identifier)
+    assignment = find(database, Assignment, row.assignment_id)
+    notify(database, item.student_id, "submission_graded", "Оқытушы жұмысты бағалады",
+           f"{assignment.title}: {score}/100 балл. {payload.comment}".strip(),
+           "Бағалар журналы", identifier)
     audit(database, "submission_graded", user)
     commit(database)
     return {**values, "criteria": criteria, "status": "graded", "reviewed_at": instant}

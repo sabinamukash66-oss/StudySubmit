@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 
 from app.database.db import initialize
-from app.routers import assignments, auth, items, learning, submissions, users
+from app.routers import activity, assignments, auth, items, learning, submissions, users
 from app.security.access import Database
 from app.services.validation import describe_validation
 from sqlalchemy import text
@@ -92,5 +92,5 @@ def health(database: Database):
     return {"status": "ok"}
 
 
-for router in (auth.router, assignments.router, items.router, submissions.router, learning.router, users.router):
+for router in (auth.router, activity.router, assignments.router, items.router, submissions.router, learning.router, users.router):
     app.include_router(router)

@@ -4,8 +4,8 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import select
 
 from app.database.db import commit
-from app.database.models import Assignment, Group, Subject, now
-from app.security.access import Actor, Database, audit, find, require
+from app.database.models import Assignment, Group, Subject, User, now
+from app.security.access import Actor, Database, audit, find, notify, require
 from app.services.schemas import AssignmentInput, AssignmentPatch
 
 router = APIRouter(prefix="/assignments", tags=["assignments"])
@@ -40,12 +40,24 @@ def check_assignment(database, payload):
         raise HTTPException(400, "Тапсыру мерзімі болашақта болуы керек")
 
 
+def notify_group(database, item, *, updated=False):
+    students = database.exec(select(User).where(
+        User.role == "student", User.active, User.group_id == item.group_id,
+    )).all()
+    kind = "assignment_updated" if updated else "assignment_posted"
+    title = "Тапсырма жаңартылды" if updated else "Жаңа тапсырма жарияланды"
+    for student in students:
+        notify(database, student.id, kind, title, item.title, "Тапсырмалар", item.id)
+
+
 @router.post("", status_code=201)
 def create(payload: AssignmentInput, database: Database, user: Actor):
     require(user, "teacher")
     check_assignment(database, payload)
     item = Assignment(**payload.model_dump(), teacher_id=user.id)
     database.add(item)
+    database.flush()
+    notify_group(database, item)
     audit(database, "assignment_created", user)
     commit(database)
     database.refresh(item)
@@ -77,6 +89,8 @@ def update(identifier: int, payload: AssignmentInput, database: Database, user: 
         if database.exec(select(Submission.id).where(Submission.assignment_id == item.id)).first():
             raise HTTPException(409, "Жұмыс жіберілген тапсырманың тобын өзгерту мүмкін емес")
     item.sqlmodel_update(payload.model_dump())
+    database.flush()
+    notify_group(database, item, updated=True)
     audit(database, "assignment_updated", user)
     commit(database)
     database.refresh(item)
@@ -105,6 +119,8 @@ def partial_update(identifier: int, payload: AssignmentPatch, database: Database
         if database.exec(select(Submission.id).where(Submission.assignment_id == item.id)).first():
             raise HTTPException(409, "Жұмыс жіберілген тапсырманың тобын өзгерту мүмкін емес")
     item.sqlmodel_update(changes)
+    database.flush()
+    notify_group(database, item, updated=True)
     audit(database, "assignment_partially_updated", user)
     commit(database)
     database.refresh(item)

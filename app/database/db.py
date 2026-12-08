@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from fastapi import HTTPException
-from sqlalchemy import event
+from sqlalchemy import event, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, create_engine
 
@@ -27,8 +27,32 @@ def make_engine(path):
 engine = make_engine(os.getenv("STUDYSUBMIT_DB", "data/studysubmit.sqlite"))
 
 
+USER_PROFILE_COLUMNS = {
+    "institutional_id": "VARCHAR(40)",
+    "phone": "VARCHAR(32)",
+    "faculty": "VARCHAR(120)",
+    "specialty": "VARCHAR(160)",
+    "study_year": "INTEGER",
+    "position": "VARCHAR(120)",
+    "academic_degree": "VARCHAR(120)",
+    "office": "VARCHAR(60)",
+}
+
+
+def upgrade_schema(database_engine):
+    """Add profile columns to existing SQLite files without changing stored accounts."""
+    if not inspect(database_engine).has_table("user"):
+        return
+    existing = {column["name"] for column in inspect(database_engine).get_columns("user")}
+    with database_engine.begin() as connection:
+        for name, sql_type in USER_PROFILE_COLUMNS.items():
+            if name not in existing:
+                connection.execute(text(f'ALTER TABLE "user" ADD COLUMN "{name}" {sql_type}'))
+
+
 def initialize():
     SQLModel.metadata.create_all(engine)
+    upgrade_schema(engine)
 
 
 def db():

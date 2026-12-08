@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, LargeBinary, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, Integer, LargeBinary, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -26,6 +26,14 @@ class User(SQLModel, table=True):
     role: str = Field(default="student", index=True)
     group_id: int | None = Field(default=None, foreign_key="group.id")
     active: bool = True
+    institutional_id: str | None = Field(default=None, max_length=40, index=True)
+    phone: str | None = Field(default=None, max_length=32)
+    faculty: str | None = Field(default=None, max_length=120)
+    specialty: str | None = Field(default=None, max_length=160)
+    study_year: int | None = Field(default=None, ge=1, le=7)
+    position: str | None = Field(default=None, max_length=120)
+    academic_degree: str | None = Field(default=None, max_length=120)
+    office: str | None = Field(default=None, max_length=60)
 
 
 class LoginSession(SQLModel, table=True):
@@ -78,3 +86,17 @@ class AuditLog(SQLModel, table=True):
     actor_id: int | None = None
     event: str
     timestamp: datetime = Field(default_factory=now)
+
+
+class Notification(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    recipient_id: int = Field(sa_column=Column(
+        Integer, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True,
+    ))
+    kind: str = Field(max_length=40, index=True)
+    title: str = Field(max_length=180)
+    message: str = Field(max_length=1000)
+    target_page: str = Field(default="Шолу", max_length=80)
+    related_id: int | None = Field(default=None, index=True)
+    created_at: datetime = Field(default_factory=now, index=True)
+    read_at: datetime | None = None

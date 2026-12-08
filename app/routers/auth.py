@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.database.db import commit
-from app.database.models import Group, LoginSession, User
+from app.database.models import Group, LoginSession, User, now
 from app.security.access import Actor, Database, audit, bearer, digest, issue, passwords, verify
 from app.services.schemas import Login, Registration
 
@@ -28,14 +28,22 @@ def create_account(database, payload, *, role="student", actor=None):
             raise HTTPException(422, "Студентке оқу тобын таңдаңыз")
         if database.get(Group, group_id) is None:
             raise HTTPException(404, "Таңдалған оқу тобы табылмады")
+    profile_fields = {
+        name: getattr(payload, name, None)
+        for name in ("institutional_id", "phone", "faculty", "specialty", "study_year",
+                     "position", "academic_degree", "office")
+    }
     user = User(email=payload.email, name=payload.name, group_id=group_id, role=role,
-                password_hash=passwords.hash(payload.password))
+                password_hash=passwords.hash(payload.password), **profile_fields)
     database.add(user)
     try:
         database.flush()
     except IntegrityError:
         database.rollback()
         raise HTTPException(409, "Бұл электрондық пошта тіркелген") from None
+    if not user.institutional_id:
+        code = {"student": "ST", "teacher": "TC", "admin": "AD"}[role]
+        user.institutional_id = f"{code}-{now().year}-{user.id:04d}"
     audit(database, "account_created" if actor else "account_registered", actor or user)
     result = profile(user)
     commit(database)

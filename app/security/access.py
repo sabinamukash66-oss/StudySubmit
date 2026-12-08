@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
 from app.database.db import db
-from app.database.models import AuditLog, LoginSession, User, now
+from app.database.models import AuditLog, LoginSession, Notification, User, now
 
 passwords = PasswordHasher()
 bearer = HTTPBearer(auto_error=False)
@@ -49,6 +49,14 @@ Actor = Annotated[User, Depends(current)]
 
 def audit(database, event, user=None):
     database.add(AuditLog(event=event, actor_id=user.id if user else None))
+
+
+def notify(database, recipient_id, kind, title, message, target_page, related_id=None):
+    if recipient_id is not None:
+        database.add(Notification(
+            recipient_id=recipient_id, kind=kind, title=title, message=message,
+            target_page=target_page, related_id=related_id,
+        ))
 
 
 def require(user, *roles):

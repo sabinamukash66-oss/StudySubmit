@@ -3,6 +3,8 @@ import ast
 import json
 import subprocess
 import re
+import sqlite3
+from datetime import datetime, timezone
 from textwrap import wrap
 from pathlib import Path
 
@@ -11,11 +13,17 @@ from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Cm, Inches, Pt, RGBColor
 from lxml import etree
+from PIL import Image, ImageDraw, ImageFont
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT / "reports"
+UNIVERSITY = "Астана Халықаралық Университеті"
+DEPARTMENT = "Ақпараттық технологиялар"
+AUTHOR = "Мұқаш Сабина"
+GROUP = "ИС 24А-2"
+INSTRUCTOR = "Мусайф Маржан"
 QUESTIONS = [
     ("Интеграциялық тестілеудің негізгі мақсаты қандай?",
      "Компоненттер арасындағы келісімді нақты дерек пен әрекет арқылы тексеру. StudySubmit жүйесінде HTTP сынағы оқытушының тапсырма жасауы, өзгертуі және жоюы FastAPI, SQLModel және SQLite арқылы бір тізбек болып жұмыс істейтінін көрсетеді. CRUD тізбегі сәтті болса да, топтағы студенттің сол тапсырманы көретінін және бөтен қолданушының оған қол жеткізе алмайтынын бөлек тексеру қажет."),
@@ -52,41 +60,74 @@ def read(path):
 def new_document(number, theme):
     document = Document()
     section = document.sections[0]
+    section.page_width = Cm(21)
+    section.page_height = Cm(29.7)
+    section.top_margin = Cm(2)
+    section.bottom_margin = Cm(2)
+    section.left_margin = Cm(3)
+    section.right_margin = Cm(1.5)
+    section.different_first_page_header_footer = True
     section.header.paragraphs[0].text = f"StudySubmit. №{number} зертханалық жұмыс"
-    document.core_properties.author = "StudySubmit"
+    section.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    for run in section.header.paragraphs[0].runs:
+        run.font.name = "Times New Roman"
+        run.font.size = Pt(10)
+    document.core_properties.author = AUTHOR
     document.core_properties.title = f"№{number} зертханалық жұмыс. StudySubmit"
     for style in document.styles:
         if style.type in (1, 2):
             style.font.name = "Times New Roman"
             style.font.color.rgb = RGBColor(0, 0, 0)
+            style.font.bold = False
+        if style.type == 1:
+            style.paragraph_format.line_spacing = 1.5
     normal = document.styles["Normal"]
-    normal.font.size = Pt(12)
-    normal.paragraph_format.space_after = Pt(6)
-    normal.paragraph_format.line_spacing = 1.1
+    normal.font.size = Pt(14)
+    normal.font.name = "Times New Roman"
+    normal.paragraph_format.space_after = Pt(0)
+    normal.paragraph_format.first_line_indent = Cm(1.25)
+    normal.paragraph_format.line_spacing = 1.5
+    normal.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     document.styles["Heading 1"].font.size = Pt(15)
     document.styles["Heading 2"].font.size = Pt(13)
+    for name in ("Heading 1", "Heading 2", "Heading 3"):
+        style = document.styles[name]
+        style.font.bold = True
+        style.paragraph_format.first_line_indent = Cm(0)
+        style.paragraph_format.space_before = Pt(12)
+        style.paragraph_format.space_after = Pt(6)
+        style.paragraph_format.keep_with_next = True
     document.styles["Title"].font.size = Pt(19)
+    document.styles["Title"].font.bold = True
+    for name in ("TOC 1", "TOC 2", "TOC 3", "Caption"):
+        if name in document.styles:
+            document.styles[name].font.bold = False
+            document.styles[name].font.name = "Times New Roman"
+            document.styles[name].paragraph_format.line_spacing = 1.5
+    document.styles["Caption"].font.size = Pt(12)
     for border in document.styles["Title"].element.xpath("./w:pPr/w:pBdr/w:bottom"):
         border.set(qn("w:val"), "nil")
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    footer.paragraph_format.first_line_indent = Cm(0)
     field = OxmlElement("w:fldSimple")
     field.set(qn("w:instr"), "PAGE")
     footer._p.append(field)
-    para = document.add_paragraph("Университет __________________________________\nКафедра ______________________________________")
+    settings = document.settings._element
+    update_fields = OxmlElement("w:updateFields")
+    update_fields.set(qn("w:val"), "true")
+    settings.append(update_fields)
+    para = document.add_paragraph(f"{UNIVERSITY}\n{DEPARTMENT}")
     para.alignment = WD_ALIGN_PARAGRAPH.CENTER
     title = document.add_paragraph(f"№{number} зертханалық жұмыс", style="Title")
     title.paragraph_format.space_before = Pt(110)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    for text in (theme, "StudySubmit", "№5 нұсқа. Университеттік LMS"):
+    for text in (theme, "StudySubmit", "Ақпараттық жүйелердің қолданбалы бағдарламалық жасақтамасы пәні"):
         document.add_paragraph(text).alignment = WD_ALIGN_PARAGRAPH.CENTER
-    readme = (PROJECT / "README.md").read_text(encoding="utf-8", errors="replace")
-    author = re.search(r"^- \*\*Автор\*\* (.+)$", readme, re.M)
-    group = re.search(r"^- \*\*Топ\*\* (.+)$", readme, re.M)
     para = document.add_paragraph(
-        f"Орындаған {author.group(1) if author else '____________________________'}\n"
-        f"Тобы {group.group(1) if group else '_________________________________'}\n"
-        "Тексерген _________________________________"
+        f"Орындаған {AUTHOR}\n"
+        f"Тобы {GROUP}\n"
+        f"Тексерген {INSTRUCTOR}"
     )
     para.paragraph_format.space_before = Pt(70)
     para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
@@ -97,6 +138,76 @@ def new_document(number, theme):
     return document
 
 
+def table_of_contents(document):
+    document.add_paragraph("Мазмұны", style="Title")
+    paragraph = document.add_paragraph()
+    paragraph.paragraph_format.first_line_indent = Cm(0)
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    begin.set(qn("w:dirty"), "true")
+    run = OxmlElement("w:r")
+    run.append(begin)
+    paragraph._p.append(run)
+    instruction = OxmlElement("w:instrText")
+    instruction.set(qn("xml:space"), "preserve")
+    instruction.text = ' TOC \\o "1-2" \\h \\z \\u '
+    run = OxmlElement("w:r")
+    run.append(instruction)
+    paragraph._p.append(run)
+    separate = OxmlElement("w:fldChar")
+    separate.set(qn("w:fldCharType"), "separate")
+    run = OxmlElement("w:r")
+    run.append(separate)
+    paragraph._p.append(run)
+    result = OxmlElement("w:t")
+    result.text = "Мазмұн мен бет нөмірлері Word-та өрістер жаңартылғанда автоматты жасалады."
+    run = OxmlElement("w:r")
+    run.append(result)
+    paragraph._p.append(run)
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    run = OxmlElement("w:r")
+    run.append(end)
+    paragraph._p.append(run)
+    document.add_page_break()
+
+
+def introduction(document):
+    document.add_heading("Кіріспе", 1)
+    paragraphs(document,
+        "Қазіргі ақпараттық жүйе пайдаланушы интерфейсі, серверлік қызмет, дерекқор және қауіпсіздік тетіктері өзара келісіп жұмыс істегенде ғана сенімді нәтиже береді. Жеке модульдің сынақтан өтуі толық жүйенің тұрақтылығын дәлелдемейді. Сондықтан осы зертханалық жұмыста StudySubmit оқу платформасының компоненттері нақты HTTP сұраулары, SQLite транзакциялары, рөлдік сценарийлер және жүктеме өлшемдері арқылы қарастырылады.",
+        "Зерттеу нысаны — университет тапсырмаларын таратуға, студент жұмысын қабылдауға және бағалауға арналған StudySubmit ақпараттық жүйесі. Зерттеу пәні — жүйе компоненттерінің интеграциялық байланысы, деректер тұтастығы, жүктеме кезіндегі мінез-құлқы, қауіпсіздік шекаралары және сапаны автоматты бақылау тәсілдері.",
+        "Жұмыстың мақсаты — ақпараттық жүйенің өзара байланысқан компоненттерін кешенді тексеру, ақауларды өлшенген нәтиже арқылы анықтау және оларды түзетудің дәлелді жолдарын көрсету. Осы мақсат үшін архитектура талданды; API және дерекқор операциялары салыстырылды; 5, 20, 50 және 100 виртуалды пайдаланушыға арналған сценарийлер орындалды; қауіпсіздік пен автоматты тексеріс нәтижелері жинақталды; CI/CD үдерісі сипатталды.",
+        "Қолданылған әдістерге функционалдық және интеграциялық сынақ, жүктемені сатылы арттыру, HTTP нәтижесін тексеру, транзакцияны кері қайтару, статикалық код талдауы және нәтижелерді салыстыру жатады. Есепте нақты уақыттағы өзгерістер, сақталған бұрынғы сынақ нәтижелері және орындалмаған тексерістер бөлек белгіленеді.",
+        "Практикалық маңызы — платформадағы рөлдер мен оқу деректерін қауіпсіз басқаруға, өнімділік шегін анықтауға және келесі әзірлеу қадамдарын басымдықпен жоспарлауға арналған дәлелді негіз беру. Есеп құрылымы кіріспеден, мақсат пен теориядан, архитектурадан, құралдардан, интеграциялық, дерекқорлық, жүктемелік және қауіпсіздік сынақтарынан, CI/CD нәтижелерінен, анықталған ақауларды талдаудан және қорытындыдан тұрады.")
+
+
+def tools_section(document):
+    document.add_heading("Қолданылған бағдарламалық құралдар", 1)
+    paragraphs(document,
+        "Сынақ ортасы әр құралдың міндетін нақты шекарамен бөледі. HTTP сценарийлері API келісімін, SQL құралдары деректердің сақталуы мен транзакцияны, ал Locust жүйенің бір мезеттегі жүктемеге жауабын өлшейді. Кестедегі соңғы баған әр қорытындыны тексеруге болатын файлмен байланыстырады.")
+    table(document, ["Құрал", "Зерттеудегі қызметі", "Нәтиже көзі"], [
+        ("Python және Streamlit", "Интерфейсті орындау және жергілікті сценарийлер", "app/frontend/ui.py, compileall нәтижесі"),
+        ("FastAPI және Requests", "HTTP API, рөлдік рұқсат және интеграциялық сұраулар", "reports/final/api.json"),
+        ("SQLModel және SQLite", "Модельдер, оқу-жазу операциялары және транзакция тұтастығы", "reports/final/database.json"),
+        ("pytest және coverage", "Автоматты сынақтар мен код қамтуын есептеу", "reports/lab8/junit.xml, coverage.xml"),
+        ("Locust және psutil", "Пайдаланушы жүктемесі, CPU және жад өлшемі", "reports/lab8/load/summary.json"),
+        ("Bandit және GitHub Actions", "Статикалық қауіпсіздік талдауы және CI үдерісі", "reports/final/security.json, workflow файлы"),
+    ])
+
+
+def errors_and_fixes(document):
+    document.add_heading("Анықталған мәселелер және түзету жолдары", 1)
+    paragraphs(document,
+        "Төмендегі кесте өлшенген ақауды, оны растайтын бастапқы деректі және орындалған не жоспарланған түзетуді бөледі. Тарихи жүктеме қатесі мен қазіргі Windows ортасында орындалмаған pytest жеке шектеулер ретінде көрсетіледі.")
+    table(document, ["Мәселе", "Дәлел", "Түзету немесе келесі қадам"], [
+        ("Жүктеме артқанда дерекқор байланысын күту", "100 пайдаланушыда 182 қате, 26,07% және P95 36 000 мс; қайта сынақта 7 967 сұрау сәтті, қате 0, P95 3 200 мс.", "Парольді тексеру кезінде дерекқор сессиясын ертерек босату және байланыс пулын баптау. Нәтиже тек 180 секундтық жергілікті өлшемге қатысты."),
+        ("Рөлдік бөлім навигациясы бүйір мәзірде орналасқан", "Алдыңғы көріністе оқу және әкімшілік бөлімдер сол жақ мәзір арқылы ашылатын.", "Студент, оқытушы және әкімшіге арналған бөлім батырмаларын жоғарғы басқару жолағына шығару; хабарландырулар мен кіру тарихын оң жақ панельде көрсету."),
+        ("Студент пен оқытушы профиліндегі академиялық мәлімет жеткіліксіз", "Бұрынғы User кестесінде аты-жөні, email, рөл және студентке арналған топ қана болды.", "Тіркеу коды, телефон, факультет, мамандық/пән бағыты, курс, лауазым, ғылыми дәреже және кабинет өрістерін енгізу; ескі SQLite базасына бағандарды деректі өшірмей қосу."),
+        ("Қазіргі Windows ортасында толық pytest нәтижесі алынбады", "Виртуалды ортада pytest модулі орнатылмаған.", "Бұл күй есепте орындалмаған деп көрсетілді; бұрын сақталған тест артефактілері тарихи нәтиже ретінде бөлек қаралды. Толық тест үшін RUN_TESTS_WINDOWS.bat қолдану қажет."),
+    ])
+
+
 def paragraphs(document, *values):
     for value in values:
         document.add_paragraph(value)
@@ -105,21 +216,21 @@ def paragraphs(document, *values):
 def code(document, value):
     paragraph = document.add_paragraph()
     paragraph.paragraph_format.keep_together = len(value.splitlines()) < 14
-    paragraph.paragraph_format.line_spacing = 1.0
+    paragraph.paragraph_format.first_line_indent = Cm(0)
+    paragraph.paragraph_format.line_spacing = 1.5
     run = paragraph.add_run(value)
     run.font.name = "Courier New"
     run.font.size = Pt(9)
     run.font.color.rgb = RGBColor.from_string("353E73")
 
 
-def table(document, headers, rows):
+def table(document, headers, rows, title=None):
     grid = document.add_table(rows=1, cols=len(headers))
     grid.style = "Table Grid"
     marker = OxmlElement("w:tblHeader")
     grid.rows[0]._tr.get_or_add_trPr().append(marker)
     for cell, label in zip(grid.rows[0].cells, headers):
         cell.text = str(label)
-        cell.paragraphs[0].runs[0].bold = True
         shade = OxmlElement("w:shd")
         shade.set(qn("w:fill"), "E9E4FF")
         cell._tc.get_or_add_tcPr().append(shade)
@@ -132,8 +243,50 @@ def table(document, headers, rows):
             for paragraph in cell.paragraphs:
                 paragraph.paragraph_format.space_before = Pt(3)
                 paragraph.paragraph_format.space_after = Pt(3)
+                paragraph.paragraph_format.first_line_indent = Cm(0)
+                paragraph.paragraph_format.line_spacing = 1.5
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 for run in paragraph.runs:
-                    run.font.size = Pt(10)
+                    run.font.name = "Times New Roman"
+                    run.font.size = Pt(11)
+                    run.bold = False
+    if title is None:
+        title = {
+            "Құрал": "Қолданылған бағдарламалық құралдар",
+            "Мәселе": "Анықталған мәселелер және түзету жолдары",
+            "Тексеру кезеңі": "Автоматтандырылған сынақ нәтижелері",
+            "Көрсеткіш": "Автоматты сынақ пен код қамту көрсеткіштері",
+            "Өріс": "Іздеу, сүзу және сұрыптау мүмкіндіктері",
+            "Дерекқор көрсеткіші": "Оқу дерекқорындағы пайдаланушылар саны",
+            "Аты-жөні": "Пайдаланушы профильдеріндегі мәліметтер",
+            "Практикалық тапсырма": "Негізгі пән бойынша оқу тапсырмалары",
+            "Тексеру": "Қолданба жаңартуын тексеру нәтижелері",
+            "Коммит": "Жоба тарихындағы негізгі өзгерістер",
+            "Файл немесе бума": "Жобаның негізгі файлдары мен міндеттері",
+            "Ақау немесе тәуекел": "Қауіпсіздік тәуекелдері және тексерулер",
+            "Пәрмен": "API интеграциялық сынақтарының нәтижелері",
+            "Операция": "SQLite CRUD және транзакция нәтижелері",
+            "Адам": "Виртуалды пайдаланушылар саны бойынша жүктеме нәтижелері",
+            "Пайдаланушы": "Жүктеме кезінде өлшенген жүйе ресурстары",
+            "100 пайдаланушы": "Жүз пайдаланушыдағы жүктемені қайта өлшеу",
+            "Сценарий санаты": "Автоматтандыру сынақтарының санаттары",
+            "Кезең": "CI/CD үдерісінің кезеңдері",
+            "Компонент": "Архитектура компоненттері және интеграциялық сынақтар",
+            "Сценарий": "StudySubmit жүйесіндегі сынақ сценарийлері",
+            "Қабат": "Бағдарламалық қамту қабаттарының сипаттамасы",
+            "Талап": "Зертханалық жұмыстың талаптарына сәйкестік",
+        }.get(headers[0], "Зерттеу нәтижелері")
+    number = getattr(table, "number", 0) + 1
+    table.number = number
+    caption = document.add_paragraph(f"{number}-кесте. {title}", style="Caption")
+    caption.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    caption.paragraph_format.first_line_indent = Cm(0)
+    caption.paragraph_format.space_before = Pt(3)
+    caption.paragraph_format.space_after = Pt(8)
+    for run in caption.runs:
+        run.font.name = "Times New Roman"
+        run.font.size = Pt(12)
+        run.bold = False
 
 
 def evidence(filename, baseline=None):
@@ -156,11 +309,16 @@ def figure(document, path, title, explanation, *, width=6.0):
     document.add_picture(str(path), width=Inches(width))
     image = document.paragraphs[-1]
     image.paragraph_format.keep_with_next = True
+    image.paragraph_format.first_line_indent = Cm(0)
     image.alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption = document.add_paragraph(f"{number}-сурет. {title}", style="Caption")
     caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
     caption.paragraph_format.keep_with_next = True
-    document.add_paragraph(explanation)
+    caption.paragraph_format.first_line_indent = Cm(0)
+    caption.paragraph_format.line_spacing = 1.5
+    note = document.add_paragraph(explanation)
+    note.paragraph_format.first_line_indent = Cm(0)
+    note.paragraph_format.line_spacing = 1.5
     return True
 
 
@@ -185,38 +343,246 @@ def functions(path, *names):
 def testing_numbers():
     junit = ROOT / "final/junit.xml"
     coverage = ROOT / "final/coverage.xml"
-    stage = "Қорытынды тексеріс"
-    if not (junit.is_file() and coverage.is_file()):
+    stage = "Сақталған қорытынды артефакт"
+    if not junit.is_file():
         junit = ROOT / "lab8/junit.xml"
-        coverage = ROOT / "lab8/coverage.xml"
-        stage = "Бұрынғы сақталған тексеріс"
-        if not (junit.is_file() and coverage.is_file()):
+        stage = "Бұрын сақталған JUnit артефакті"
+        if not junit.is_file():
             return None
+    if not coverage.is_file():
+        coverage = ROOT / "lab8/coverage.xml"
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     root = etree.parse(junit, parser).getroot()
-    suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
-    totals = {key: sum(float(suite.get(key, 0)) for suite in suites)
-              for key in ("tests", "failures", "errors", "skipped", "time")}
-    percent = float(etree.parse(coverage, parser).getroot().attrib["line-rate"])
-    unsuccessful = int(totals["failures"] + totals["errors"])
-    return stage, int(totals["tests"]), unsuccessful, int(totals["skipped"]), percent, totals["time"]
+    cases = root.findall(".//testcase")
+    failed = len(root.findall(".//failure")) + len(root.findall(".//error"))
+    skipped = len(root.findall(".//skipped"))
+    junit_date = datetime.fromtimestamp(junit.stat().st_mtime).strftime("%d.%m.%Y")
+    coverage_result = None
+    if coverage.is_file():
+        coverage_root = etree.parse(coverage, parser).getroot()
+        attributes = coverage_root.attrib
+        coverage_stamp = attributes.get("timestamp")
+        coverage_date = (datetime.fromtimestamp(int(coverage_stamp) / 1000, timezone.utc)
+                         .strftime("%d.%m.%Y") if coverage_stamp else "күні көрсетілмеген")
+        covered_lines = attributes.get("lines-covered", "—")
+        valid_lines = attributes.get("lines-valid", "—")
+        coverage_result = (f"{float(attributes['line-rate']):.1%} ({covered_lines}/{valid_lines} жол)", coverage_date)
+    return {
+        "stage": stage,
+        "tests": len(cases),
+        "passed": len(cases) - failed - skipped,
+        "failed": failed,
+        "skipped": skipped,
+        "duration": sum(float(case.get("time", 0)) for case in cases),
+        "junit_date": junit_date,
+        "coverage": coverage_result,
+    }
 
 
 def numbers_table(document):
     numbers = testing_numbers()
     if numbers is None:
-        document.add_paragraph("JUnit және coverage бастапқы артефактілері қолжетімсіз.")
+        document.add_paragraph("JUnit бастапқы артефактісі қолжетімсіз болды.")
         return
-    stage, total, bad, skipped, covered, time = numbers
-    table(document, ["Тексеру кезеңі", "Барлығы", "Сәтті", "Сәтсіз", "Өткізілген", "Қамту", "Мерзім"],
-          [(stage, total, total - bad - skipped, bad, skipped, f"{covered:.1%}", f"{time:.2f} с")])
+    rows = [
+        ("pytest/JUnit", f"{numbers['passed']}/{numbers['tests']} сәтті; {numbers['failed']} сәтсіз; {numbers['skipped']} өткізіліп жіберілді",
+         numbers["stage"], numbers["junit_date"]),
+    ]
+    if numbers["coverage"]:
+        rows.append(("Код қамтуы", numbers["coverage"][0], "Жеке coverage артефакті", numbers["coverage"][1]))
+    rows.append(("Орындау уақыты", f"{numbers['duration']:.2f} с", "JUnit test case уақытының қосындысы", numbers["junit_date"]))
+    table(document, ["Көрсеткіш", "Нәтиже", "Дереккөз", "Күні"], rows,
+          title="JUnit және coverage көрсеткіштері; артефакт күндері бөлек көрсетілді")
 
 
 def research(document):
-    document.add_heading("Пәндік аймақ", 1)
+    document.add_heading("Жоба сипаттамасы және пәндік аймақ", 1)
     paragraphs(document,
-        "StudySubmit — университет тапсырмаларын таратуға, жұмыс файлдарын қабылдауға және бағаларды тіркеуге арналған оқу жүйесі. Студент тапсырманы және бағасын көреді, жұмысын жүктейді. Оқытушы пән мен топқа тапсырма жариялап, жұмысты тексереді, критерий бойынша баға береді немесе жұмысты түзетуге қайтарады. Әкімші пайдаланушыларды, пәндер мен топтарды басқарады және тексеру есептеріне қол жеткізеді.",
-        "Streamlit браузер интерфейсін береді. Requests HTTP сұрауларын FastAPI қызметіне жеткізеді. SQLModel және SQLAlchemy SQLite транзакцияларын басқарады. Docker Compose backend пен frontend қызметтерін байланыстырады және оқу деректерін томда сақтайды.")
+        "StudySubmit — университет тапсырмаларын таратуға, жұмыс файлдарын қабылдауға және бағаларды тіркеуге арналған оқу жүйесі. Студент өз оқу тобына тиесілі тапсырманы көреді, файл жүктейді, бағасы мен оқытушы пікірін қарайды. Оқытушы пән және топ бойынша тапсырма жариялап, жіберілген файлды тексереді, бағалау критерийлерін қолданады немесе жұмысты толықтыруға қайтарады. Әкімші пайдаланушыларды, академиялық топтар мен пәндерді басқарады және жүйе мен сынақ нәтижелерін қарайды.",
+        "Жүйенің клиенттік бөлігі Streamlit-пен құрастырылған, ал Python сервері FastAPI арқылы HTTP сұрауларын өңдейді. SQLModel деректер моделін SQLite кестелерімен байланыстырады. Аутентификация рөлдік рұқсатпен бірге қолданылады; әр рөлге сәйкес оқу деректері шектеледі. Docker Compose backend және frontend қызметтерін бөлек іске қосып, жергілікті деректер қорын сақтайды [1–3].")
+
+
+def methodology_section(document):
+    document.add_heading("Зерттеу әдістері", 1)
+    paragraphs(document,
+        "Алдымен архитектура мен рөлдік деректер ағыны талданды. Одан кейін API үшін күтілген және нақты HTTP кодтары, жауап денесі және дерекқорға әсері салыстырылды. SQLite сынағында CRUD операциялары мен NOT NULL шектеуінен кейінгі ROLLBACK тексерілді. Жүктеме 5, 20, 50 және 100 виртуалды пайдаланушы деңгейінде кезең-кезеңімен өлшенді; әр деңгейде сұрау саны, қате үлесі, орташа уақыт, P50, P95, өткізу қабілеті, CPU және RAM жазылды. Қауіпсіздік бөлімінде тіркелу, аутентификация, рөл шекарасы, файл және қате жауабы қаралды. Нәтижелер API, дерекқор, JUnit, coverage және Locust бастапқы файлдарымен салыстырылды [4–9].")
+
+
+def references_section(document):
+    document.add_heading("Пайдаланылған әдебиеттер", 1)
+    references = [
+        "[1] Streamlit. Understanding Streamlit's client-server architecture. https://docs.streamlit.io/develop/concepts/architecture/architecture (қаралған күні: 08.12.2026).",
+        "[2] SQLModel. FastAPI and Pydantic. https://sqlmodel.tiangolo.com/tutorial/fastapi/ (қаралған күні: 08.12.2026).",
+        "[3] SQLAlchemy. Session Basics, SQLAlchemy 2.0 Documentation. https://docs.sqlalchemy.org/en/20/orm/session_basics.html (қаралған күні: 08.12.2026).",
+        "[4] SQLite. Transaction. https://www.sqlite.org/lang_transaction.html (қаралған күні: 08.12.2026).",
+        "[5] FastAPI. Testing. https://fastapi.tiangolo.com/tutorial/testing/ (қаралған күні: 08.12.2026).",
+        "[6] pytest. Documentation. https://docs.pytest.org/en/stable/ (қаралған күні: 08.12.2026).",
+        "[7] Locust. Configuration and statistics. https://docs.locust.io/en/stable/configuration.html (қаралған күні: 08.12.2026).",
+        "[8] OWASP Foundation. Web Security Testing Guide. https://wstg.owasp.org/latest/02-Introduction/ (қаралған күні: 08.12.2026).",
+        "[9] GitHub. Workflow syntax for GitHub Actions. https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions (қаралған күні: 08.12.2026).",
+        "[10] StudySubmit жобасының бастапқы коды, README, зертханалық талаптар матрицасы және reports бумасындағы бастапқы сынақ артефактілері. Жоба ішіндегі материалдар, 2026.",
+    ]
+    for reference in references:
+        paragraph = document.add_paragraph(reference)
+        paragraph.paragraph_format.first_line_indent = Cm(0)
+        paragraph.paragraph_format.left_indent = Cm(0)
+        paragraph.paragraph_format.line_spacing = 1.5
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
+
+def current_demo_data():
+    path = PROJECT / "data/studysubmit.sqlite"
+    if not path.is_file():
+        return [], [], {}, []
+    uri = f"file:{path.as_posix()}?mode=ro"
+    with sqlite3.connect(uri, uri=True, timeout=5) as connection:
+        roles = dict(connection.execute("SELECT role, COUNT(*) FROM user GROUP BY role"))
+        groups = connection.execute(
+            'SELECT g.name, COUNT(u.id) FROM "group" g '
+            'LEFT JOIN user u ON u.group_id=g.id AND u.role=\'student\' '
+            'GROUP BY g.id, g.name ORDER BY g.name'
+        ).fetchall()
+        demos = connection.execute(
+            "SELECT role, COUNT(*) FROM user WHERE email LIKE '%.demo%@study.local' GROUP BY role"
+        ).fetchall()
+        profiles = connection.execute(
+            'SELECT u.name,u.role,u.institutional_id,u.faculty,u.specialty,u.study_year,u.position,'
+            'u.academic_degree,u.office,g.name FROM user u LEFT JOIN "group" g ON g.id=u.group_id '
+            "WHERE u.email LIKE '%@study.local' AND u.role IN ('student','teacher') ORDER BY u.role,u.name"
+        ).fetchall()
+    return groups, demos, roles, profiles
+
+
+def current_course_data():
+    path = PROJECT / "data/studysubmit.sqlite"
+    if not path.is_file():
+        return "Ақпараттық жүйелердің қолданбалы бағдарламалық жасақтамасы", []
+    course_name = "Ақпараттық жүйелердің қолданбалы бағдарламалық жасақтамасы"
+    uri = f"file:{path.as_posix()}?mode=ro"
+    with sqlite3.connect(uri, uri=True, timeout=5) as connection:
+        rows = connection.execute(
+            'SELECT a.title,g.name,u.name,a.deadline FROM assignment a '
+            'JOIN subject s ON s.id=a.subject_id JOIN "group" g ON g.id=a.group_id '
+            'JOIN user u ON u.id=a.teacher_id WHERE s.name=? ORDER BY g.name,a.title',
+            (course_name,),
+        ).fetchall()
+    return course_name, rows
+
+
+def draw_student_group_chart(rows):
+    if not rows:
+        return None
+    output = ROOT / "graphs/admin-students-by-group.png"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image = Image.new("RGB", (1250, 570), "white")
+    draw = ImageDraw.Draw(image)
+    title_font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 35)
+    label_font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 26)
+    small_font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 21)
+    draw.text((70, 35), "Студенттер саны · оқу топтары бойынша", font=title_font, fill="#243B5A")
+    values = [int(row[1]) for row in rows]
+    maximum = max(values, default=1) or 1
+    left, right, top, bottom = 340, 1120, 125, 495
+    line_y = bottom
+    draw.line((left, top, left, bottom, right, bottom), fill="#B9C4D3", width=3)
+    for index, (name, count) in enumerate(rows):
+        y = top + 32 + index * 105
+        width = int((right - left - 125) * count / maximum)
+        draw.text((70, y + 4), str(name), font=label_font, fill="#344054")
+        draw.rounded_rectangle((left, y, left + max(8, width), y + 52), radius=13, fill="#6450F5")
+        draw.text((left + max(8, width) + 16, y + 7), str(count), font=label_font, fill="#243B5A")
+    draw.text((left, bottom + 24), "Дереккөз: data/studysubmit.sqlite", font=small_font, fill="#667085")
+    image.save(output)
+    return output
+
+
+def admin_interface_section(document):
+    document.add_heading("Әкімшілік интерфейс пен деректерді реттеу", 1)
+    paragraphs(document,
+        "Теориялық негіз. Әкімшілік каталогтағы жазбаларды табу үшін іздеу, бір немесе бірнеше шартты қысқарту үшін сүзгі, ал салыстыруға ыңғайлау үшін сұрыптау қолданылады. Жалпы жиын мен сүзгіден кейінгі санды бөлек көрсету сүзгінің әсерін түсіндіреді. Көрсетілген көрсеткіштер дерекқордағы жазбалардан есептелуі қажет; бетке тұрақты сан жазып қою дерек ескіргенде қате қорытынды береді.",
+        "Іске асырылуы. Streamlit әкімші бетінде барлық пайдаланушыны API арқылы алады. FastAPI `/users` рөлге қарай қолжетімді тізімді қайтарады, ал SQLModel SQLite-ден оқиды. Іздеу ID, аты-жөні, email, тіркеу коды, байланыс дерегі, факультет, мамандық, курс, лауазым, дәреже, кабинет, рөл, топ және тіркелгі күйін қамтиды. Рөл, оқу тобы және белсенділік бөлек сүзгілермен таңдалады; көрсетілген барлық өріс бойынша өсу және кему ретімен сұрыптауға болады.")
+    table(document, ["Өріс", "Іздеу", "Сүзгі", "Сұрыптау"], [
+        ("ID", "Иә", "—", "Өсу / кему"),
+        ("Аты-жөні", "Иә", "—", "Атауы бойынша"),
+        ("Электрондық пошта", "Иә", "—", "Әліпби ретімен"),
+        ("Тіркеу коды және телефон", "Иә", "—", "Әліпби ретімен"),
+        ("Факультет және мамандық", "Иә", "—", "Әліпби ретімен"),
+        ("Оқу курсы", "Иә", "—", "Сан бойынша"),
+        ("Лауазым, ғылыми дәреже, кабинет", "Иә", "—", "Әліпби ретімен"),
+        ("Рөл", "Иә", "Студент / оқытушы / әкімші", "Рөл атауы бойынша"),
+        ("Оқу тобы", "Иә", "Топ атауы бойынша", "Топ атауы бойынша"),
+        ("Белсенділік күйі", "Иә", "Белсенді / өшірілген", "Өшірілгеннен белсендіге"),
+    ])
+    paragraphs(document,
+        "Кесте іздеу мен сүзудің әртүрлі қызмет атқаратынын көрсетеді: іздеу жазбаның қажетті өрісін табады, ал сүзгі таңдалған топ пен рөлге сәйкес жиынды қысқартады. Сұрыптау нәтижелердің ретін өзгертеді және бастапқы деректерге әсер етпейді.")
+    groups, demos, roles, profiles = current_demo_data()
+    total = sum(roles.values())
+    table(document, ["Дерекқор көрсеткіші", "Нақты саны"], [
+        ("Пайдаланушылардың барлығы", total),
+        ("Студенттер", roles.get("student", 0)),
+        ("Оқытушылар", roles.get("teacher", 0)),
+        ("Әкімшілер", roles.get("admin", 0)),
+        ("Демонстрациялық студенттер", dict(demos).get("student", 0)),
+        ("Демонстрациялық оқытушылар", dict(demos).get("teacher", 0)),
+    ])
+    paragraphs(document,
+        "Санақ жергілікті SQLite дерекқорындағы рөлдерден есептеледі. Демонстрациялық студенттер мен оқытушылар рөлдік жалпы санның ішінде көрсетілген; олар жалпы санға екінші рет қосылмайды.")
+    table(document, ["Аты-жөні", "Рөлі және тіркеу коды", "Факультеті / бағыты", "Оқу тобы / қызметі"], [
+        (name, f"{'Студент' if role == 'student' else 'Оқытушы'} · {institutional_id or '—'}",
+         f"{faculty or '—'} · {specialty or '—'}",
+         f"{group_name or 'Топсыз'} · {study_year}-курс" if role == "student" else
+         f"{position or '—'} · {degree or '—'} · {office or '—'}")
+        for name, role, institutional_id, faculty, specialty, study_year, position, degree, office, group_name in profiles
+    ])
+    paragraphs(document,
+        "Студент профилінде оқу тобы мен курсы, ал оқытушы профилінде лауазымы, ғылыми дәрежесі және кабинеті көрсетіледі. Қосымша академиялық дерек жоқ болса, кестеде ол сызықшамен белгіленеді.")
+    course_name, coursework = current_course_data()
+    document.add_heading("Негізгі пәннің қолданбалы оқу жұмыстары", 2)
+    paragraphs(document,
+        f'Оқу кеңістігінің негізгі пәні — «{course_name}». Оның мазмұны ақпараттық жүйеге қойылатын талаптарды талдау, жүйені UML құралдарымен модельдеу, деректер қорын жобалау және бағдарламалық модульді тестілеу кезеңдерін байланыстырады. Бұл практикалар пәннің қолданбалы бағдарламалық жасақтаманы әзірлеу қағидаларына сәйкес студенттің жобалық жұмысын кезең-кезеңімен ұйымдастырады.')
+    if coursework:
+        table(document, ["Практикалық тапсырма", "Оқу тобы", "Жауапты оқытушы", "Тапсыру мерзімі"], coursework)
+    else:
+        paragraphs(document, "Пәнге байланыстырылған практикалық тапсырмалар есеп жасалған сәтте жергілікті SQLite дерекқорынан табылмады.")
+    paragraphs(document,
+        "Демонстрациялық жазбалар жергілікті оқу базасына ғана енгізілді. Екі студент АТ-26 және АТ-27 топтарына бөлініп, топ сүзгісін сынауға жағдай жасайды; екі оқытушы аты-жөні және email бағандарын салыстыруға мүмкіндік береді. Бірдей seed пәрменін қайта орындау екінші көшірме қоспайды.")
+    chart = draw_student_group_chart(groups)
+    if chart:
+        figure(document, chart, "Студенттерді оқу топтары бойынша бөлу",
+               "Диаграмма осы есеп жасалған сәтте жергілікті SQLite дерекқорынан тікелей оқылған санды көрсетеді.", width=6.1)
+    else:
+        paragraphs(document, "Демонстрациялық дерекқор есеп жасалған сәтте қолжетімсіз болды.")
+
+
+def current_update_results(document):
+    document.add_heading("Ағымдағы интерфейс жаңартуын тексеру", 1)
+    paragraphs(document,
+        "Бұл бөлім ағымдағы дерекқор көшірмесі мен қолданба кодын тексеру кезінде алынған нәтижелерді бөледі. pytest қайта орындалмаған болса, бұрын сақталған JUnit дерегі жаңа Windows сынағы ретінде көрсетілмейді.")
+    path = ROOT / "final/desktop-update-checks.json"
+    if not path.is_file():
+        paragraphs(document, "Осы жаңартуға арналған тексеріс файлы жасалмады.")
+        return
+    result = json.loads(path.read_text(encoding="utf-8"))
+    table(document, ["Тексеру", "Нәтиже", "Түсіндірме"], [
+        ("Python синтаксисін тексеру", "СӘТТІ" if result.get("compileall") else "ӨТКЕН ЖОҚ",
+         "app, scripts және tests модульдері compileall арқылы тексерілді."),
+        ("SQLite схемасын жаңарту", "СӘТТІ" if result.get("sqlite_migration") else "ӨТКЕН ЖОҚ",
+         "Қолданыстағы қордағы жаңа профиль бағандары бар-жоғы тексерілді; бастапқы жазбалар сақталды."),
+        ("Студент пен оқытушы профильдері", "СӘТТІ" if result.get("profile_data") else "ӨТКЕН ЖОҚ",
+         "Оқу және қызметтік мәліметтерінің демонстрациялық жазбаларда сақталуы тексерілді."),
+        ("Профильді құру және өзгерту логикасы", "СӘТТІ" if result.get("profile_routes") else "ӨТКЕН ЖОҚ",
+         "Әкімшілік маршруттары жаңа өрістерді қабылдап, ORM арқылы SQLite-ге сақтауы тексерілді."),
+        ("Рөлге сай бөлімдер навигациясы", "СӘТТІ" if result.get("navigation_top") else "ӨТКЕН ЖОҚ",
+         "Студент, оқытушы және әкімші бөлімдеріне өтетін батырмалар жұмыс аймағының жоғарғы жағында орналасқан."),
+        ("SQLite демонстрациялық деректері", "СӘТТІ" if result.get("seed_idempotent") else "ӨТКЕН ЖОҚ",
+         "Seed қайта орындалғаннан кейін тесттік тіркелгілер саны өзгермеуі керек."),
+        ("Жергілікті pytest", "ОРЫНДАЛМАДЫ" if not result.get("pytest_current") else "СӘТТІ",
+         result.get("pytest_note", "Нәтиже осы жұмыс ортасынан алынды.")),
+    ])
+    paragraphs(document,
+        f"Дерекқорды тексеру сәтіндегі рөлдік санау: студенттер — {result.get('students', '—')}, оқытушылар — {result.get('teachers', '—')}, әкімшілер — {result.get('admins', '—')}. Бұл — жергілікті демонстрациялық база; нақты пайдаланушы жүктемесі емес.")
+    paragraphs(document,
+        "Жұмыс бетінде әр рөлдің бөлімдері жоғарғы навигациядан ашылады. Оң жақ панель ағымдағы аккаунттың жаңа хабарламаларын және кіру/шығу тарихын көрсетеді; хабарландырулар панелі 30 секунд сайын жаңартылады. Жаңа тапсырма, студент жұмысы, тексеру, түзетуге қайтару және баға қою оқиғаларына арналған хабарламалар жеке пайдаланушыға бағытталады.")
 
 
 def git_table(document):
@@ -235,6 +601,7 @@ def terminal(document, name, title, explanation):
 
 def lab7():
     figure.number = 0
+    table.number = 0
     document = new_document(7, "Автоматтандырылған компоненттік тестілеу және жобаны кешенді қорғау")
     document.add_heading("1. Жұмыстың мақсаты", 1)
     paragraphs(document, "StudySubmit жүйесін жергілікті ортада орналастыру, негізгі HTTP маршруттарын TestClient арқылы тексеру, қауіпсіздік аудитінің нәтижесін құжаттау және толық оқу жұмыс ағынын браузерде көрсету.")
@@ -264,7 +631,7 @@ def lab7():
         ("GET /items", 200, "Студент өз тобының тапсырмаларын алады"),
         ("POST /items", 201, "Оқытушы тапсырманы жасайды"),
         ("POST /items, бос JSON", 422, "Міндетті өрістер тексеріледі"),
-    ])
+    ], title="GET және POST сұрауларының функционалдық сценарийлері")
     numbers_table(document)
     terminal(document, "terminal-pytest.png", "pytest және coverage терминалда", "Жобаның нақты сынақтары жеке псевдотерминалда орындалды. Өткен сынақ саны, орындалу мерзімі және қамту жолы көрсетілген.")
     document.add_heading("5. AI көмегімен қауіпсіздік аудиті", 1)
@@ -310,9 +677,11 @@ def lab7():
 
 def section(document, number, name, goal, requirement, execution, tools):
     document.add_heading(f"{number}. {name}", 1)
+    paragraphs(document,
+        f"{name} бөлімі жүйенің тиісті бөлігін зертханалық талаппен салыстырады. Төмендегі кестеде тексеру мақсаты, күтілетін шарт, орындалған әрекет және пайдаланылған құралдар берілген.")
     table(document, ["Тармақ", "Сипаттама"], [
         ("Мақсат", goal), ("Талап", requirement), ("Орындалуы", execution), ("Құралдар", tools),
-    ])
+    ], title=f"{name} бөлімінің мақсаты мен орындалуы")
 
 
 def short_json(value, *, max_length=1600):
@@ -366,8 +735,21 @@ def api_section(document):
         for number, row in enumerate(rows)
     ])
     paragraphs(document, f"{stage}. Төмендегі денелер нәтиже JSON файлынан алынды. Ұзын жауаптардың үзіндісі көрсетілген.")
+    explanations = [
+        "Бұл сұрау оқытушы рөлімен тапсырмалар тізімін алып, жауап құрылымы мен қолжетімділік шекарасын тексереді.",
+        "Бұл сценарий жарамды тапсырманы жіберіп, оның сақталуын және HTTP 201 жауабын тексереді.",
+        "Бұл сұрау тапсырма деректерін жаңартып, HTTP 200 жауабымен бірге өзгертілген мәнді қайта оқиды.",
+        "Бұл операция тапсырманы жойып, HTTP 204 жауабының бос денемен берілуін тексереді.",
+        "Жойылған жазбаны қайта оқу кезінде HTTP 404 қайтарылып, жоқ объектінің дұрыс өңделуі бағаланады.",
+        "Міндетті атауы бос тапсырма жіберіліп, валидатордың HTTP 422 жауабы тексеріледі.",
+        "Бос JSON денесі схеманың міндетті өрістерін анықтауын және өріс деңгейіндегі қателерді қайтаруын тексереді.",
+        "Синтаксистік қате JSON жіберіліп, HTTP 400 жауабының қауіпсіз пішімі тексеріледі.",
+        "Токенсіз сұрау авторизация шекарасын тексеріп, HTTP 401 жауабымен салыстырылады.",
+    ]
     for index, row in enumerate(rows, 1):
         document.add_heading(f'{index}. {row["method"]} {row["endpoint"]}', 2)
+        paragraphs(document, explanations[index - 1] if index <= len(explanations) else
+                   "Сценарийдің мақсаты, нақты сұрау деректері және сервер жауабы төменде көрсетілген.")
         readable_code(document, f'Сұрау\n{short_json(row.get("request"), max_length=600)}\n\n'
                       f'Жауап HTTP {row["actual"]}\n{short_json(row.get("response"), max_length=750)}')
     screenshot(document, "12-swagger.png", "Swagger API беті", "Swagger нақты қызмет маршруттарын, параметрлерін және жауап схемаларын көрсетеді.")
@@ -481,7 +863,7 @@ def security_section(document):
              row.get("Нақты HTTP") if row.get("Нақты HTTP") is not None else "HTTP коды қолданылмайды",
              row["result"])
             for row in rows
-        ])
+        ], title="Қауіпсіздік тексерістерінің нақты HTTP нәтижелері")
         paragraphs(document, f"{stage}. Кесте нақты жауаптардан құрастырылды. Толық жауаптар reports/final/security.json файлында берілген.")
     else:
         paragraphs(document, "Қорытынды HTTP қауіпсіздік кестесінің бастапқы файлы қолжетімсіз.")
@@ -541,7 +923,7 @@ def ci_section(document):
             "Толық workflow, кезең түсіндірмесі, Docker құрастыру және нақты қашықтағы мәртебе.",
             "Workflow push және pull_request үшін дайындалды. Жергілікті Compose пен pytest тексерістері бөлек жүргізілді.",
             "GitHub Actions, Python, pytest, Bandit, Docker Compose.")
-    paragraphs(document, "Төменде есеп дайындалған сәттегі .github/workflows/test.yml файлының толық мазмұны берілген.")
+    paragraphs(document, "Төменде есеп дайындалған сәттегі .github/workflows/test.yml файлының толық мазмұны берілген. GitHub Actions workflow файлдары оқиғаларға байланған автоматты жұмыс ағынын сипаттайды [9].")
     code(document, (PROJECT / ".github/workflows/test.yml").read_text(encoding="utf-8", errors="replace").strip())
     table(document, ["Кезең", "Міндеті"], [
         ("Checkout және Setup Python", "Репозиторийді алып, жұмыс ортасын және Python нұсқасын белгілейді."),
@@ -572,55 +954,8 @@ def ci_section(document):
 
 
 def lab8():
-    figure.number = 0
-    document = new_document(8, "Ақпараттық жүйені интеграциялық, жүктемелік және қауіпсіздік бойынша кешенді тестілеу")
-    document.add_heading("Жұмыстың мақсаты", 1)
-    paragraphs(document, "StudySubmit компоненттерінің өзара әрекетін тексеру, нақты HTTP және SQLite операцияларын өлшеу, жүктеме мен қауіпсіздік нәтижелерін талдау және қайталанатын CI тексерісін дайындау.")
-    research(document)
-    section(document, 1, "Жүйе архитектурасы",
-            "Алты компоненттің шекарасын, тәуекелін және интеграциялық тексеріс қажеттігін көрсету.",
-            "Интерфейс, сервер, дерекқор, аутентификация мен авторизация, REST API және қауіпсіздік компоненттері.",
-            "Байланыс сызбасы, тәуекел кестесі және нақты оқу сценарийі құжатталды.",
-            "Streamlit, FastAPI, SQLModel, SQLite, Docker, TestClient.")
-    code(document, "docker compose config\ndocker compose ps\n" + functions("app/database/models.py", "now"))
-    archive_graph(document, "architecture.png", "Сәулет және тексеру шекаралары", "Сызба браузерден дерекқорға дейінгі жұмыс ағынын және қауіпсіздік, Docker және сапа тексерісі компоненттерін көрсетеді.")
-    table(document, ["Компонент", "Кемінде екі ықтимал ақау", "Қажетті интеграциялық тексеріс"], [
-        ("Пайдаланушы интерфейсі", "Мобильдік бетте батырма көрінбейді. Жаңа баға экранда жаңармайды.", "Браузер → Streamlit. Мобильдік көрініс пен бағаны жіберу ағыны."),
-        ("Серверлік бөлік", "Критерий ұпайы дұрыс қосылмайды. Сақталған нәтиже API жауабында ескіріп қалады.", "FastAPI → SQLModel. Бағалау және берілген жауапты қайта оқу."),
-        ("Дерекқор", "Сыртқы кілт бұзылады. Сәтсіз транзакцияның бөлігі қалып қояды.", "SQLModel → SQLite. Жазба байланысы, шектеу және rollback."),
-        ("Аутентификация және авторизация", "Токен мерзімі тексерілмейді. Студент әкімші маршрутына өтеді.", "Токен → рөл → маршрут. 401, 403 және рұқсат етілген ағын."),
-        ("REST API", "HTTP күйі келісімнен ауытқиды. Сұрау не жауап денесі схемаға сай келмейді.", "Requests → FastAPI. Әдіс, күй, JSON денесі және сақталу әсері."),
-        ("Қауіпсіздік компоненттері", "Жарамсыз файл сигнатурасы қабылданады. Қате жауабы токенді көрсетеді.", "Жүктеу, журнал және қате жауабы. Файл иесі, формат және құпия дерек."),
-    ])
-    screenshot(document, "09-testing-center.png", "Testing Control Center архитектурасы", "Әкімші жүйе компоненттері мен нақты тексеру артефактілеріне осы бөлімнен өтеді.")
-    paragraphs(document, "Талдау және қорытынды. Тек сызбамен ақауды табу мүмкін емес. Мысалы, сервер жазған бағасының студент журналында көрінуі HTTP, авторизация, дерекқор және интерфейс тізбегінің бірлескен жұмысын дәлелдейді.")
-    api_section(document)
-    db_section(document)
-    load_section(document)
-    security_section(document)
-    automated_section(document)
-    ci_section(document)
-    document.add_heading("Бақылау сұрақтары", 1)
-    for index, (question, answer) in enumerate(QUESTIONS, 1):
-        document.add_heading(f"{index}. {question}", 2)
-        paragraphs(document, answer)
-    document.add_heading("Талаптардың орындалуын тексеру", 1)
-    table(document, ["Талап", "Дәлел және күй"], [
-        ("Алты архитектуралық компонент, ақаулар және интеграция", "1-бөлім. Сызба және алты жолдық тәуекел кестесі."),
-        ("REST әдістері, HTTP кодтары және JSON", "2-бөлім. Сақталған нақты сұраулар мен жауаптар."),
-        ("SQLite операциялары және NOT NULL откаты", "3-бөлім. Операциялар мен салыстырылған күйлер."),
-        ("Төрт жүктеме сценарийі, бес график және қайта тексеріс", "4-бөлім. Сақталған Locust өлшемдері. Төрт талдау тармағы берілген."),
-        ("Бес міндетті қауіпсіздік сценарийі және Bandit", "5-бөлім. Жергілікті HTTP кестесі және статикалық есеп."),
-        ("pytest, coverage және код", "6-бөлім. Бастапқы тексеріс нәтижесі және бастапқы файлдар."),
-        ("Толық GitHub Actions workflow", "7-бөлім. Конфигурация және кезең сипаттамасы. Қашықтағы орындалу күйі сол бөлімде берілген."),
-        ("Оқытушы берген 12 бақылау сұрағы", "Сұрақтардың берілген мәтіні және StudySubmit мысалдары негізіндегі жауаптар."),
-    ])
-    document.add_heading("Қорытынды", 1)
-    paragraphs(document,
-        "Интеграциялық тексерістер HTTP келісімін, дерекқор транзакциясын және рөлдік шекараны байланыстырады. SQLite сынағы шектеу бұзылғанда сессияның кері қайтарылғанын көрсетті. Баға критерийлері мен студент журналын тексеру интерфейс пен сервер арасындағы маңызды оқу ағынын қамтиды.",
-        "Сақталған Locust өлшемдері 50 пайдаланушыдан бастапқы 100 пайдаланушыға өткенде туындаған ақауды көруге және QueuePool түзетуін кейінгі қайта іске қосылыммен салыстыруға мүмкіндік берді. Қорытынды функционалдық нәтижелер мен тарихи жүктеме деректері бөлек сақталады.",
-        "Қорғауда браузерлік көрініс, Docker қызметтерінің жергілікті күйі, pytest, coverage, Bandit, HTTP және SQLite есептері бірге көрсетіледі. GitHub Actions қашықтағы күйі нақты орындалу дерегі пайда болғанда жаңартылады.")
-    document.save(PROJECT / "docs/Lab_08_Report.docx")
+    from scripts.lab8_compact import build_compact
+    return build_compact()
 
 
 if __name__ == "__main__":

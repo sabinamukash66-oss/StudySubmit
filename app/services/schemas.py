@@ -6,6 +6,22 @@ from pydantic import BaseModel, StringConstraints, field_validator, model_valida
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
 Role = Literal["student", "teacher", "admin"]
+InstitutionalId = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=40)]
+Phone = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=32)]
+ProfileText = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=160)]
+Office = Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=60)]
+StudyYear = Annotated[int | None, Field(ge=1, le=7)]
+
+
+class UserProfileFields(BaseModel):
+    institutional_id: InstitutionalId = None
+    phone: Phone = None
+    faculty: ProfileText = None
+    specialty: ProfileText = None
+    study_year: StudyYear = None
+    position: ProfileText = None
+    academic_degree: ProfileText = None
+    office: Office = None
 
 
 class Login(BaseModel):
@@ -13,7 +29,7 @@ class Login(BaseModel):
     password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
 
 
-class Registration(Login):
+class Registration(Login, UserProfileFields):
     name: Name
     group_id: int
 
@@ -36,7 +52,7 @@ class AccountCreate(Registration):
     group_id: int | None = None
 
 
-class AccountUpdate(BaseModel):
+class AccountUpdate(UserProfileFields):
     name: Name
     role: Role
     group_id: int | None = None

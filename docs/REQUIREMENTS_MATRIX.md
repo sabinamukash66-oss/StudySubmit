@@ -20,7 +20,7 @@
 | 6 | Backend Dockerfile | `Dockerfile` | GitHub Actions Compose job |
 | 6 | Frontend Dockerfile | `Dockerfile.frontend` | GitHub Actions Compose job |
 | 6 | Compose network/volumes | `docker-compose.yml` | GitHub Actions Compose job |
-| 7 | pytest TestClient | `tests/` | 55 tests passed in this review environment |
+| 7 | pytest TestClient | `tests/` | Сақталған JUnit артефактісі 41 тестті көрсетеді; ағымдағы Windows ортада pytest орындалмады |
 | 7 | Code audit | `docs/AI_Code_Audit_KZ.md`, Bandit | `RUN_TESTS_WINDOWS.bat` |
 | 7 | README and repository | `README.md`, `.gitignore`, `.github/` | Check remote before pushing |
 | 8 | Architecture analysis | `reports/lab8/architecture.md` | Review the component/error matrix |
@@ -32,8 +32,10 @@
 
 ## Нақты тексеру нәтижесі осы жаңартуда
 
-- Python файлдары `compileall` арқылы синтаксистік тексеруден өтті.
-- pytest: 57 passed.
-- Бұл тексеріс ChatGPT-дің Linux/Python 3.13 ортасында, архив ішіндегі SQLModel 0.0.50 pure-Python пакетін пайдаланып орындалды. Бұл Windows-тағы тәуелділіктерді орнату немесе GitHub Actions-тың сәтті өткенін білдірмейді.
-- Locust жүктемелік сценарийлері осы ортада іске қосылған жоқ. Оларды Windows-та `RUN_LAB8_WINDOWS.bat` арқылы іске қосып, нақты нәтижені тіркеу қажет.
-- Bandit осы ортада орнатылмағандықтан жаңа скан орындалмады. Windows-та `RUN_TESTS_WINDOWS.bat` толық тәуелділіктермен іске қосады.
+- 2026-12-08 күні `compileall`, SQLite схемасы, профиль маршруттары және seed деректерінің қайталанбауы тексерілді. Нәтиже `reports/final/desktop-update-checks.json` файлында сақталған.
+- `reports/lab8/junit.xml` сақталған тарихи JUnit артефактісінде 41 тест, 41 сәтті нәтиже, 0 сәтсіздік, 0 қате және 0 өткізіп жіберілген тест бар. Бұл жаңа Windows орындауы емес.
+- `reports/lab8/coverage.xml` жеке артефактісі 488/521 жолды, яғни 93,67% қамтуды көрсетеді және XML timestamp-ы 2026-12-04. JUnit файлы одан бөлек жасалғандықтан, екі файлды бір тест іске қосылымының дәлелі ретінде біріктірмейміз.
+- `reports/final/api.json`, `database.json` және `security.json` файлдары уақытша SQLite және жергілікті API арқылы тиісінше 9/9, 7/7 және 12/12 сценарийді сақтайды. Бұл өлшемдер Windows-та орындалғанын білдірмейді.
+- Жергілікті Windows ортасында pytest және httpx жоқ болғандықтан ағымдағы pytest жинағы орындалмады (`pytest_current: false`). `reports/final` ішінде жаңа JUnit/coverage жұбы жоқ.
+- Сақталған Locust өлшемдері `reports/lab8/load/summary.json` файлында тұр. 100 пайдаланушының бастапқы кезеңінде 698 сұраудың 182-сі қате болды; кейінгі қайта өлшем 7 967 сұрауда қате тіркемеді. Бұл жергілікті тарихи нәтижелер, ағымдағы Windows қайта сынағы емес.
+- Bandit пен GitHub Actions нәтижесі тек тиісті бастапқы есепте немесе қашықтағы іске қосылымда болғанда расталады; жаңа Windows сканы және осы есепке байланған GitHub Actions run бұл жаңартуда алынбады.

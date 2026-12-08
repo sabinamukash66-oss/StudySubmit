@@ -1,0 +1,29 @@
+{
+  "compileall": true,
+  "sqlite_migration": true,
+  "profile_data": true,
+  "profile_routes": true,
+  "seed_idempotent": true,
+  "pytest_current": false,
+  "pytest_note": "Осы Windows ортасында pytest және httpx2 жоқ. Толық pytest және HTTP-клиент сынағы орындалмады; бұрынғы есептер тарихи нәтижелер ретінде бөлек көрсетіледі.",
+  "students": 3,
+  "teachers": 3,
+  "admins": 1,
+  "demo_students": 2,
+  "demo_teachers": 2,
+  "group_counts": [
+    [
+      "АТ-25",
+      1
+    ],
+    [
+      "АТ-26",
+      1
+    ],
+    [
+      "АТ-27",
+      1
+    ]
+  ],
+  "navigation_top": true
+}

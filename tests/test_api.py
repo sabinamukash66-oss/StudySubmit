@@ -52,17 +52,25 @@ def test_catalog_crud(client, headers):
 
 def test_admin_can_create_edit_and_delete_account(client, headers):
     payload = {"email": "new-teacher@study.local", "password": DEMO_PASSWORD,
-               "name": "New Teacher", "role": "teacher"}
+               "name": "New Teacher", "role": "teacher", "institutional_id": "TC-TEST-001",
+               "faculty": "Ақпараттық технологиялар факультеті", "specialty": "Ақпараттық жүйелер",
+               "position": "Оқытушы", "academic_degree": "Магистр", "office": "А-220"}
     assert client.post("/users", headers=headers["student"], json=payload).status_code == 403
     admin = headers["admin"]
     created = client.post("/users", headers=admin, json=payload)
     assert created.status_code == 201
     assert created.json()["role"] == "teacher"
+    assert created.json()["institutional_id"] == "TC-TEST-001"
+    assert created.json()["position"] == "Оқытушы"
     assert "password_hash" not in created.json()
     path = f'/users/{created.json()["id"]}'
-    updated = client.put(path, headers=admin, json={"name": "Updated Teacher", "role": "teacher"})
+    profile = {key: value for key, value in payload.items() if key not in {"email", "password"}}
+    updated = client.put(path, headers=admin, json={**profile, "name": "Updated Teacher", "active": True,
+                                                     "group_id": None, "study_year": None,
+                                                     "position": "Аға оқытушы"})
     assert updated.status_code == 200
     assert updated.json()["name"] == "Updated Teacher"
+    assert updated.json()["position"] == "Аға оқытушы"
     assert client.delete(path, headers=admin).status_code == 204
     assert client.post("/auth/login", json={"email": payload["email"], "password": DEMO_PASSWORD}).status_code == 401
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlmodel import Session, SQLModel, select
 
 from app.demo import DEMO_PASSWORD
-from app.database.db import make_engine
+from app.database.db import make_engine, upgrade_schema
 from app.database.models import Assignment, AuditLog, Grade, Group, Subject, Submission, SubmissionReview, User, now
 from app.security.access import passwords
 
@@ -19,12 +19,98 @@ TITLES = [
     ("Деректерді визуалдау", "Оқу үлгерімі бойынша диаграмма әзірлеңіз."),
 ]
 
+DEMO_USERS = [
+    ("student@study.local", "Айару Сәрсен", "student", "АТ-25", {
+        "institutional_id": "ST-2026-001", "faculty": "Ақпараттық технологиялар факультеті",
+        "specialty": "Ақпараттық жүйелер", "study_year": 2,
+    }),
+    ("student.demo01@study.local", "Әсем Қанат", "student", "АТ-26", {
+        "institutional_id": "ST-2026-002", "faculty": "Ақпараттық технологиялар факультеті",
+        "specialty": "Ақпараттық жүйелер", "study_year": 2,
+    }),
+    ("student.demo02@study.local", "Нұрсұлтан Ерлан", "student", "АТ-27", {
+        "institutional_id": "ST-2026-003", "faculty": "Ақпараттық технологиялар факультеті",
+        "specialty": "Бағдарламалық инженерия", "study_year": 3,
+    }),
+    ("teacher@study.local", "Әлихан Нұрлан", "teacher", None, {
+        "institutional_id": "TC-2026-001", "faculty": "Ақпараттық технологиялар факультеті",
+        "specialty": "Ақпараттық жүйелер және бағдарламалау", "position": "Аға оқытушы",
+        "academic_degree": "Магистр", "office": "А-214",
+    }),
+    ("teacher.demo01@study.local", "Мадина Серік", "teacher", None, {
+        "institutional_id": "TC-2026-002", "faculty": "Ақпараттық технологиялар факультеті",
+        "specialty": "Деректер қоры және ақпараттық жүйелер", "position": "Оқытушы",
+        "academic_degree": "Магистр", "office": "А-216",
+    }),
+    ("teacher.demo02@study.local", "Ермек Талғат", "teacher", None, {
+        "institutional_id": "TC-2026-003", "faculty": "Ақпараттық технологиялар факультеті",
+        "specialty": "Бағдарламалық инженерия", "position": "Аға оқытушы",
+        "academic_degree": "Техника ғылымдарының магистрі", "office": "А-218",
+    }),
+]
+
+
+def seed_demo_users(database):
+    """Ensure representative student and teacher rows exist in a local demo DB."""
+    groups = {group.name: group for group in database.exec(select(Group)).all()}
+    for group_name in ("АТ-26", "АТ-27"):
+        if group_name not in groups:
+            group = Group(name=group_name)
+            database.add(group)
+            database.flush()
+            groups[group_name] = group
+
+    existing = {user.email: user for user in database.exec(select(User)).all()}
+    encoded = passwords.hash(DEMO_PASSWORD)
+    for email, name, role, group_name, details in DEMO_USERS:
+        account = existing.get(email)
+        if account is None:
+            account = User(email=email, name=name, role=role, password_hash=encoded,
+                           group_id=groups[group_name].id if group_name else None, **details)
+            database.add(account)
+            continue
+        for field, value in details.items():
+            if getattr(account, field, None) in (None, ""):
+                setattr(account, field, value)
+    database.commit()
+
+
+def seed_course_material(database):
+    """Create representative, repeatable coursework for the requested subject."""
+    course_name = "Ақпараттық жүйелердің қолданбалы бағдарламалық жасақтамасы"
+    course = database.exec(select(Subject).where(Subject.name == course_name)).first()
+    if course is None:
+        course = Subject(name=course_name)
+        database.add(course)
+        database.flush()
+
+    groups = {group.name: group for group in database.exec(select(Group)).all()}
+    teachers = {user.email: user for user in database.exec(select(User).where(User.role == "teacher")).all()}
+    coursework = [
+        ("Қолданбалы жүйенің талаптарын талдау", "Пайдаланушы қажеттіліктерін функционалдық және функционалдық емес талаптарға бөліп, жүйе шекарасын сипаттаңыз.", "АТ-25", "teacher@study.local", 9),
+        ("Ақпараттық жүйенің UML моделін әзірлеу", "Use case және компоненттер диаграммасын жасап, негізгі пайдаланушы сценарийлерін түсіндіріңіз.", "АТ-26", "teacher.demo01@study.local", 12),
+        ("Қолданбалы жүйенің деректер қорын жобалау", "Нысандарды, кілттерді және байланыстарды анықтап, ER-модель мен кестелер құрылымын ұсыныңыз.", "АТ-27", "teacher.demo02@study.local", 15),
+        ("Бағдарламалық модульді тестілеу жоспары", "Тест-кейстерді күтілетін нәтижелерімен бірге құрып, тәуекелі жоғары талаптарды белгілеңіз.", "АТ-25", "teacher@study.local", 18),
+    ]
+    existing = {(item.title, item.group_id) for item in database.exec(select(Assignment)).all()}
+    for title, description, group_name, teacher_email, days in coursework:
+        group = groups.get(group_name)
+        teacher = teachers.get(teacher_email)
+        if group is None or teacher is None or (title, group.id) in existing:
+            continue
+        database.add(Assignment(title=title, description=description, subject_id=course.id,
+                                group_id=group.id, teacher_id=teacher.id, deadline=now() + timedelta(days=days)))
+    database.commit()
+
 
 def seed(path):
     engine = make_engine(path)
     SQLModel.metadata.create_all(engine)
+    upgrade_schema(engine)
     with Session(engine) as database:
         if database.exec(select(User.id)).first():
+            seed_demo_users(database)
+            seed_course_material(database)
             return
         group, other, third_group = Group(name="АТ-25"), Group(name="АТ-26"), Group(name="АТ-27")
         api, design, programming = (
@@ -64,6 +150,8 @@ def seed(path):
             AuditLog(actor_id=teacher.id, event="submission_graded"),
         ])
         database.commit()
+        seed_demo_users(database)
+        seed_course_material(database)
 
 
 if __name__ == "__main__":
